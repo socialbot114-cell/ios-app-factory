@@ -173,7 +173,7 @@ Mesmo método, com leitura de `Banco/FootballCoachLoanView.swift` (57 linhas), `
 Achados:
 1. **Aberto, média.** Em Alertas, um arco aberto ocupa cerca de 500 a 600 pt. As escolhas ficam no limite da dobra em telas pequenas (`FootballStoryArcPanel.swift:32-66`). Esta é a altura que o lote 5 não tinha verificado. Sugestão: mostrar as três escolhas numa linha compacta, com a explicação atrás de um toque.
 2. **Aberto, baixa gravidade.** Decisões de arco são imediatas, sem confirmação (`FootballStoryArcPanel.swift:52`). São decisões de jogo, com prazo, mas não há como desfazê-las. Decisão sua: pedir confirmação ou não.
-3. **Aberto, baixa gravidade.** Sem lançamentos, o painel de extratos mostra só o seletor e o saldo, sem texto de vazio (`FootballStatementsPanel.swift:49-57`). Linhas sem origem ficam desabilitadas, sem explicação (`:75`).
+3. **Parcialmente feito, sem compilador (`1302ce6`).** Sem lançamentos, o painel de extratos agora mostra uma linha de texto (antes, só o seletor e o saldo; `FootballStatementsPanel.swift:49-57`). **Aberto, baixa gravidade:** linhas sem origem ficam desabilitadas, sem explicação (`:75`). A legenda do clube já diz "Toque num lançamento com origem"; a do bolso do treinador, não.
 4. **Reforça o lote 7.** No Banco, a ordem é projeção, aportes e extratos. A primeira ação fica abaixo da dobra: o simulador da projeção (`FootballCashProjectionView.swift:21-26`) e o aporte do treinador (`FootballFinanceView.swift:56-68`).
 
 ## Lote 9: metas, troféus, lendas, loja e contatos
