@@ -115,6 +115,9 @@ struct FootballComposeDraftPanel: View {
 struct FootballPostThread: View {
     @Binding var career: FootballCareer
     let post: SocialPost
+    let onAlert: (String) -> Void
+    /// Sem clube no comando, a resposta pública não acontece: o toque avisa em vez de falhar em silêncio.
+    private static let blockedAnswer = "Sem clube no comando, não dá para responder em público."
 
     var body: some View {
         let source = career.postSource(post)
@@ -135,9 +138,13 @@ struct FootballPostThread: View {
                         Text(answer == "firm" ? "Você rebateu." : "Você respondeu com calma.").font(.caption2).foregroundStyle(.secondary)
                     } else {
                         HStack(spacing: 8) {
-                            Button("Responder com calma") { career.answerReply(reply.id, firm: false) }
+                            Button("Responder com calma") {
+                                if !career.answerReply(reply.id, firm: false) { onAlert(Self.blockedAnswer) }
+                            }
                                 .accessibilityIdentifier("reply-calm-\(reply.id)")
-                            Button("Rebater") { career.answerReply(reply.id, firm: true) }
+                            Button("Rebater") {
+                                if !career.answerReply(reply.id, firm: true) { onAlert(Self.blockedAnswer) }
+                            }
                                 .accessibilityIdentifier("reply-firm-\(reply.id)")
                         }
                         .font(.caption2.weight(.bold))

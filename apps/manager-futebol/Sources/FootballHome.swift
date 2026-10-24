@@ -573,7 +573,7 @@ struct FootballHome: View {
                     if let post = career.world.social.posts.first(where: \.isUser) {
                         FactoryPanel(title: "Sua publicação", systemImage: "bubble.left.and.text.bubble.right.fill") {
                             Text(post.text).font(.subheadline)
-                            FootballPostThread(career: $career, post: post)
+                            FootballPostThread(career: $career, post: post, onAlert: showAlert)
                         }
                     }
                     FootballPublicSpherePanel(career: career)

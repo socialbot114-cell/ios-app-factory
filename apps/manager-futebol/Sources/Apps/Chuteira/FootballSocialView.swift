@@ -132,7 +132,7 @@ struct FootballSocialView: View {
                         }
                     }
                     .font(.caption).foregroundStyle(.secondary)
-                    FootballPostThread(career: $career, post: post)
+                    FootballPostThread(career: $career, post: post, onAlert: onAlert)
                 }
                 .accessibilityElement(children: .contain)
                 if post.id != social.posts.prefix(25).last?.id { Divider() }
