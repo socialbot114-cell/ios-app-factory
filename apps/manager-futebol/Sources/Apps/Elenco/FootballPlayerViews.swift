@@ -534,7 +534,12 @@ struct FootballLoanOutSheet: View {
             List {
                 if let player = career.player(playerID) {
                     Section("Emprestar \(player.name)") {
-                        ForEach(career.loanDestinations(for: player)) { team in
+                        let destinations = career.loanDestinations(for: player)
+                        if destinations.isEmpty {
+                            Text("Nenhum clube da liga precisa de um jogador nessa posição agora.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(destinations) { team in
                             Button {
                                 if career.loanOut(playerID: playerID, to: team.id) {
                                     onAlert("\(player.name) foi emprestado ao \(team.name).")
