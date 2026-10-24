@@ -84,6 +84,11 @@ struct FootballStatementsPanel: View {
                     }
                 }
             }
+            if rows.isEmpty {
+                Text(personal ? "Ainda não há lançamentos no bolso do treinador."
+                              : "Ainda não há lançamentos. Eles aparecem conforme o clube joga e movimenta caixa.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .accessibilityIdentifier("bank-statements")
     }
