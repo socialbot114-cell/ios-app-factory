@@ -152,17 +152,11 @@ struct FootballMarketView: View {
                     HStack(spacing: 10) {
                         Button { selected = PlayerSelection(id: player.id) } label: { PlayerRow(player: player, showValue: true) }
                             .buttonStyle(.plain)
-                        VStack(alignment: .trailing, spacing: 2) {
-                            Button { pendingSigning = player } label: { Image(systemName: "plus").font(.headline) }
-                                .buttonStyle(.borderedProminent)
-                                .disabled(!career.canSign(playerID: player.id))
-                                .accessibilityLabel("Contratar \(player.name)")
-                                .accessibilityIdentifier("contract-player-\(player.id)")
-                            if !career.canSign(playerID: player.id), let reason = career.signBlockReason(playerID: player.id) {
-                                Text(reason).font(.caption2).foregroundStyle(.secondary)
-                                    .multilineTextAlignment(.trailing).frame(maxWidth: 120, alignment: .trailing)
-                            }
-                        }
+                        Button { pendingSigning = player } label: { Image(systemName: "plus").font(.headline) }
+                            .buttonStyle(.borderedProminent)
+                            .disabled(!career.canSign(playerID: player.id))
+                            .accessibilityLabel("Contratar \(player.name)")
+                            .accessibilityIdentifier("contract-player-\(player.id)")
                     }
                     if player.id != page.players.last?.id { Divider() }
                 }
