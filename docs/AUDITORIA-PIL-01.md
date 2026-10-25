@@ -56,7 +56,7 @@ Achados:
 2. **Aberto na feature; resolvido na release.** Botões desabilitados sem motivo visível: "+" de contratação (`FootballMarketViews.swift:157`) e "Promover" na folha de jovem (`FootballAcademyView.swift:423`). A release (`8c4d864`) já tem o ajuste: o "+" explica ao toque (`signBlockReason`) e o "Promover" mostra o motivo (`promoteBlocker`). A tentativa desta branch (`acb7ae0`) foi revertida em `a19d2cc`, para não criar trechos novos de conflito na mescla.
 3. **Aberto.** "Promover" e "Dispensar" da folha de jovem ficam no fim da rolagem (`FootballAcademyView.swift:407-440`), embora o cabeçalho diga "decida quem sobe para o elenco principal" (`:28`). Sugestão: subir os três botões acima do painel de Potencial.
 4. **Aberto.** O seletor "Seção" fica depois do bloco de recrutamento (`FootballMarketViews.swift:52-57`). Com um briefing de cinco sugestões, ele fica bem abaixo da dobra. Sugestão: pôr "Seção" acima do bloco.
-5. **Aberto, baixa gravidade.** A revelação da peneira termina só em "Fechar", e as linhas não abrem o jovem (`FootballAcademyView.swift:236-263`).
+5. **Aberto, baixa gravidade.** A revelação da peneira termina só em "Fechar", e as linhas não abrem o jovem (`FootballAcademyView.swift:236-263`). Fora de fatia pequena: abrir o jovem a partir da peneira exige que a tela-pai apresente o detalhe, então não foi feito nesta rodada.
 6. **Fora do PIL-01, sem confirmação.** Ações destrutivas sem confirmação: excluir briefing (`FootballRecruitmentView.swift:211`), "Dispensar" no Base (`FootballMarketViews.swift:329`) e `FootballAcademyView.swift:128`. A dispensa de jovem da academia já confirma (`:55-63`, `:429-437`).
 
 ## Lote 3: ajustes e detalhe do jogador
