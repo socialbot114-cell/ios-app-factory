@@ -396,6 +396,10 @@ struct FootballRenewalSheet: View {
                     } else if let message {
                         Section { Text(message).font(.subheadline) }
                     }
+                } else {
+                    Section {
+                        Text("Este atleta não está disponível para renovação. Feche esta folha e escolha outro.").font(.subheadline)
+                    }
                 }
             }
             .onAppear(perform: load)
