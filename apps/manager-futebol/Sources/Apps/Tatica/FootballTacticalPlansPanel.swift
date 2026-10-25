@@ -30,6 +30,9 @@ struct FootballTacticalPlansPanel: View {
                             .accessibilityIdentifier("plan-apply-\(slot.rawValue)")
                     }
                     .font(.subheadline.weight(.semibold))
+                    if career.liveMatch != nil {
+                        Text("Aplicar fica disponível quando a partida terminar.").font(.caption2).foregroundStyle(.secondary)
+                    }
                 }
             }
             if career.tacticalPlan(.a) != nil, career.tacticalPlan(.b) != nil {
