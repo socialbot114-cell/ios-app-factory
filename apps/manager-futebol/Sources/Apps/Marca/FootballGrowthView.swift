@@ -115,7 +115,9 @@ struct FootballGrowthView: View {
                         Text("\(FootballFormat.money(offer.perSeason))/temporada · \(offer.seasons) temp.").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Fechar") { career.acceptSlotOffer(offer.id) }
+                    Button("Assinar") {
+                        if !career.acceptSlotOffer(offer.id) { onAlert("Não foi possível assinar esta proposta agora.") }
+                    }
                         .buttonStyle(.borderedProminent).font(.caption.weight(.bold))
                 }
             }
