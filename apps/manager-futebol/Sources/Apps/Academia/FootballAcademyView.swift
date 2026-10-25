@@ -422,6 +422,10 @@ struct FootballYouthDetailView: View {
             .buttonStyle(FactoryPrimaryButtonStyle())
             .disabled(!career.canPromote(playerID: player.id))
             .accessibilityIdentifier("academy-promote")
+            if !career.canPromote(playerID: player.id) {
+                Text("Sem vaga no elenco ou folha salarial no teto.").font(.caption).foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
             Button(role: .destructive) { confirmsRelease = true } label: {
                 Label("Dispensar", systemImage: "xmark.circle").frame(maxWidth: .infinity)
             }
