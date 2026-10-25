@@ -99,7 +99,7 @@ Mesmo método. `Tatica/FootballSquadView.swift` (226 linhas) e `FootballTactical
 
 Achados:
 1. **Aberto, baixa gravidade.** A lista de jogadores fica no fim da tela (`FootballSquadView.swift:59-73`). Para abrir um reserva é preciso rolar até o fim, porque titulares abrem pelo campo. Sugestão: um atalho "Reservas" perto da escalação.
-2. **Aberto.** "Aplicar" dos planos A/B fica desabilitado durante a partida sem explicação (`FootballTacticalPlansPanel.swift:29`). É o mesmo padrão dos botões desabilitados do mercado e da academia.
+2. **Feito, sem compilador (`666352a`).** "Aplicar" dos planos A/B ficava desabilitado durante a partida sem explicação. Agora uma linha diz que ele fica disponível quando a partida terminar (`FootballTacticalPlansPanel.swift:29`). O mesmo padrão ainda vale para o mercado e a academia (lote 2, achado 2).
 3. **Aberto, fora do PIL-01.** "Escalação ideal" substitui a escalação inteira sem perguntar (`FootballSquadView.swift:35`). Não é destrutivo, mas desfaz a escalação atual sem confirmação.
 4. **Sem mudança.** O seletor de formação é a primeira escolha da tela, e o campo funciona como ação. Passa em PIL-01.
 
