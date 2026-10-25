@@ -82,7 +82,7 @@ Achados:
 1. **Corrigido sem compilador.** O formulário de proposta a outro clube preenchia valor, salário e contrato só na última seção. Com a rolagem preguiçosa, o "Valor" aparecia como zero até o usuário descer. Agora o preenchimento acontece quando a primeira seção aparece, com a guarda `didLoad` (`Sources/Apps/Elenco/FootballPlayerViews.swift`, `FootballBidSheet`).
 2. **Aberto.** No detalhe do jogador, as ações ficam depois do perfil e dos atributos, no bloco "Ações". Para jogador rival, "Fazer proposta" fica bem abaixo da dobra. Sugestão: uma linha de ação logo abaixo do cabeçalho.
 3. **Feito, sem compilador (`934c72b`).** Empréstimo sem destinos mostrava só o título da seção. Agora a folha explica por que a lista está vazia: nenhum clube da liga precisa de um jogador nessa posição (o mesmo critério de `loanDestinations`).
-4. **Aberto.** Renovação sem pedido ou bloqueada mostra texto ou um formulário em branco, sem próximo passo. A mesma folha abre pela caixa de mensagens e pela oferta de fim de temporada.
+4. **Parcialmente feito, sem compilador (`a5bb8ab`).** Sem atleta disponível, a folha de renovação mostrava um formulário em branco; agora diz que o atleta não está disponível e sugere escolher outro. **Aberto:** quando a conversa está bloqueada, o motivo já aparece, mas sem próximo passo. A mesma folha abre pela caixa de mensagens e pela oferta de fim de temporada.
 5. **Fora do PIL-01, sem confirmação.** "Desistir da conversa" encerra a renovação sem perguntar (`FootballPlayerViews.swift:390-393`). "Aceitar desafio" começa uma carreira nova com um toque (`Ajustes/FootballModesView.swift:30-37`). A venda já confirma (`:301-316`).
 
 ## Lote 4: elenco e tática
