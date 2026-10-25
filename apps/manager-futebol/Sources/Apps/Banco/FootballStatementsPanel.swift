@@ -52,7 +52,7 @@ struct FootballStatementsPanel: View {
                 Text("Treinador").tag(true)
             }
             .pickerStyle(.segmented)
-            Text(personal ? "Bolso do treinador: \(FootballFormat.money(career.world.coach.personalCash)). O extrato explica todo o saldo."
+            Text(personal ? "Bolso do treinador: \(FootballFormat.money(career.world.coach.personalCash)). O extrato explica todo o saldo. Toque num lançamento com origem para ver o que o gerou."
                           : "Caixa do clube: \(FootballFormat.money(career.transferBudget)). Toque num lançamento com origem para ver o que o gerou.")
                 .font(.caption2).foregroundStyle(.secondary)
             ForEach(rows) { row in
