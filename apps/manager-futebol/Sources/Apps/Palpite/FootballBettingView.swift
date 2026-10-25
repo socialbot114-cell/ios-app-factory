@@ -257,6 +257,7 @@ struct FootballBettingView: View {
                     ForEach(OutrightMarket.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.menu)
+                Stepper("Valor: \(outrightStake) fichas", value: $outrightStake, in: 10...max(10, career.maxStake), step: 10).font(.subheadline)
                 let probabilities = career.outrightProbabilities(outrightMarket)
                 let top = probabilities.sorted { $0.value > $1.value }.prefix(6)
                 ForEach(Array(top), id: \.key) { entry in
@@ -275,7 +276,6 @@ struct FootballBettingView: View {
                         }
                     }
                 }
-                Stepper("Valor: \(outrightStake) fichas", value: $outrightStake, in: 10...max(10, career.maxStake), step: 10).font(.subheadline)
             }
             ForEach(betting.outrights.filter { $0.season == career.season }) { bet in
                 HStack {
