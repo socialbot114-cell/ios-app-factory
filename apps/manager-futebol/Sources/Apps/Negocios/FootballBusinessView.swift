@@ -69,6 +69,7 @@ struct FootballBusinessView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(offer.stadiumName).font(.subheadline.weight(.semibold))
                         Text("\(FootballFormat.money(offer.perSeason))/temporada por \(offer.seasons) temporadas").font(.caption).foregroundStyle(.secondary)
+                        Text("Humor da torcida −\(FootballCareer.namingMoodCost)").font(.caption2).foregroundStyle(.orange)
                     }
                     Spacer()
                     Button("Aceitar") {

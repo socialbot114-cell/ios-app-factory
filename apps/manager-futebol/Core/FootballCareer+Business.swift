@@ -3,6 +3,8 @@ import Foundation
 extension FootballCareer {
     static let maxPrograms = 3
     static let friendlyLimit = 4
+    /// Humor da torcida que aceitar uma proposta de naming rights direto custa; a tela mostra o mesmo número.
+    static let namingMoodCost = 2
 
     // MARK: - Loja do clube
 
@@ -71,7 +73,7 @@ extension FootballCareer {
         guard let offer = world.business.namingOffers.first(where: { $0.id == id }), world.business.naming == nil else { return false }
         world.business.naming = NamingRightsDeal(sponsor: offer.sponsor, stadiumName: offer.stadiumName, perSeason: offer.perSeason, endSeason: season + offer.seasons - 1)
         world.business.namingOffers = []
-        fanMood = max(0, fanMood - 2)
+        fanMood = max(0, fanMood - Self.namingMoodCost)
         openLedger(.naming, key: "naming", title: "Naming rights \(offer.sponsor)", unit: .money,
                    forecastPerDay: Double(offer.perSeason / FootballSeason.matchDaysPerSeason),
                    horizonDays: offer.seasons * FootballSeason.matchDaysPerSeason)
