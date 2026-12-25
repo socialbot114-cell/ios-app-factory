@@ -157,4 +157,112 @@ final class FootballOnboardingTests: XCTestCase {
         let neutral = career.boardPatienceThreshold(for: id)
         XCTAssertEqual(neutral - withBonus, offerBonus)
     }
+
+    func testReplayingOnboardingKeepsTheCareerAndOnlyReopensTheGuide() {
+        var career = FootballCareer(seed: 26)
+        let offer = career.careerOffers()[0]
+        XCTAssertTrue(career.acceptCareerOffer(clubID: offer.clubID, coachName: "Treinadora"))
+        XCTAssertTrue(career.advanceFirstCareerGuide(from: .welcome, to: .manager))
+        let cash = career.world.coach.personalCash
+        let budget = career.transferBudget
+        let contract = career.world.coach.contract
+        let name = career.world.coach.name
+        let squad = career.players.map(\.id)
+        let day = career.matchDayIndex
+
+        XCTAssertTrue(career.replayOnboardingAndGuide())
+        XCTAssertEqual(career.firstCareerGuideStep, .welcome, "O roteiro volta ao começo")
+        XCTAssertEqual(career.selectedClubID, offer.clubID)
+        XCTAssertEqual(career.world.coach.personalCash, cash)
+        XCTAssertEqual(career.transferBudget, budget)
+        XCTAssertEqual(career.world.coach.contract, contract)
+        XCTAssertEqual(career.world.coach.name, name)
+        XCTAssertEqual(career.players.map(\.id), squad)
+        XCTAssertEqual(career.matchDayIndex, day)
+    }
+
+    func testReplayIsRefusedBeforeACareerHasAClub() {
+        var career = FootballCareer(seed: 26)
+        XCTAssertFalse(career.replayOnboardingAndGuide())
+        XCTAssertNil(career.firstCareerGuideStep)
+    }
+
+    func testDifficultyLinesAgreeWithTheNumbers() {
+        XCTAssertLessThan(Difficulty.easy.aiBoost, 0, "Rivais mais fracos no fácil")
+        XCTAssertEqual(Difficulty.normal.aiBoost, 0)
+        XCTAssertGreaterThan(Difficulty.hard.aiBoost, 0, "Rivais mais fortes no difícil")
+        XCTAssertLessThan(Difficulty.easy.patienceShift, 0, "Diretoria mais paciente no fácil")
+        XCTAssertEqual(Difficulty.normal.patienceShift, 0)
+        XCTAssertGreaterThan(Difficulty.hard.patienceShift, 0, "Diretoria mais impaciente no difícil")
+        XCTAssertGreaterThan(Difficulty.easy.incomeFactor, 1, "Receitas maiores no fácil")
+        XCTAssertEqual(Difficulty.normal.incomeFactor, 1)
+        XCTAssertLessThan(Difficulty.hard.incomeFactor, 1, "Receitas menores no difícil")
+        XCTAssertLessThan(Difficulty.easy.priceFactor, 1, "Compras mais baratas no fácil")
+        XCTAssertEqual(Difficulty.normal.priceFactor, 1)
+        XCTAssertGreaterThan(Difficulty.hard.priceFactor, 1, "Compras mais caras no difícil")
+
+        let lines = Difficulty.allCases.map(\.whatChanges)
+        XCTAssertEqual(Set(lines).count, Difficulty.allCases.count)
+        XCTAssertTrue(lines.allSatisfy { !$0.isEmpty })
+    }
+
+    func testOnboardingRemembersThePageWithinItsBounds() {
+        XCTAssertEqual(FootballOnboardingMemory.page(stored: nil), 0, "Sem nada salvo começa na primeira página")
+        XCTAssertEqual(FootballOnboardingMemory.page(stored: 3), 3)
+        XCTAssertEqual(FootballOnboardingMemory.page(stored: 9), 4)
+        XCTAssertEqual(FootballOnboardingMemory.page(stored: -2), 0)
+
+        let suite = "football.onboarding.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(FootballOnboardingMemory.savedPage(in: defaults), 0)
+        FootballOnboardingMemory.save(3, in: defaults)
+        XCTAssertEqual(FootballOnboardingMemory.savedPage(in: defaults), 3)
+        FootballOnboardingMemory.save(12, in: defaults)
+        XCTAssertEqual(FootballOnboardingMemory.savedPage(in: defaults), 4)
+    }
+
+    func testFinishingTheGuideGivesNoMechanicalReward() {
+        var career = FootballCareer(seed: 26)
+        let offer = career.careerOffers()[0]
+        XCTAssertTrue(career.acceptCareerOffer(clubID: offer.clubID, coachName: "Treinador"))
+        XCTAssertTrue(career.advanceFirstCareerGuide(from: .welcome, to: .manager))
+        XCTAssertTrue(career.advanceFirstCareerGuide(from: .manager, to: .tactics))
+        XCTAssertTrue(career.advanceFirstCareerGuide(from: .tactics, to: .match))
+        XCTAssertTrue(career.advanceFirstCareerGuide(from: .match, to: .liveMatch))
+        XCTAssertTrue(career.advanceFirstCareerGuide(from: .liveMatch, to: .recap))
+        let cash = career.world.coach.personalCash
+        let budget = career.transferBudget
+        let confidence = career.boardConfidence
+        let reputation = career.reputation
+
+        XCTAssertTrue(career.finishFirstCareerGuide())
+        XCTAssertEqual(career.firstCareerGuideStep?.toastTitle, "Roteiro concluído")
+        XCTAssertEqual(career.world.coach.personalCash, cash)
+        XCTAssertEqual(career.transferBudget, budget)
+        XCTAssertEqual(career.boardConfidence, confidence)
+        XCTAssertEqual(career.reputation, reputation)
+    }
+
+    func testGlossaryHasTwelveUniqueTermsWithShortDefinitions() {
+        let entries = FootballGlossary.entries
+        XCTAssertEqual(entries.count, 12)
+        XCTAssertEqual(Set(entries.map { $0.term.lowercased() }).count, entries.count, "Sem termos duplicados")
+        for entry in entries {
+            XCTAssertFalse(entry.term.trimmingCharacters(in: .whitespaces).isEmpty)
+            let definition = entry.definition.trimmingCharacters(in: .whitespacesAndNewlines)
+            XCTAssertFalse(definition.isEmpty, entry.term)
+            let sentences = definition.filter { ".!?".contains($0) }.count
+            XCTAssertTrue((1...2).contains(sentences), "\(entry.term) deve ter uma ou duas frases")
+        }
+    }
+
+    func testGlossaryCoversTheRequestedTerms() {
+        let terms = Set(FootballGlossary.entries.map(\.term))
+        let required = ["Teto da folha", "Pré-contrato", "Condição", "Moral", "Janela de transferências", "Empréstimo",
+                        "Cláusula", "Craque eterno", "Patrocínio", "Diretoria", "Rodízio", "Meta"]
+        for term in required {
+            XCTAssertTrue(terms.contains(term), term)
+        }
+    }
 }
