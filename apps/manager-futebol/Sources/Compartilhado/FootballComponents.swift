@@ -263,7 +263,7 @@ struct FormBadges: View {
                     .font(.system(size: 9, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
                     .frame(width: 15, height: 15)
-                    .background(color(result), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .background(color(result), in: RoundedRectangle(cornerRadius: FootballRadius.tiny, style: .continuous))
             }
         }
         .accessibilityElement(children: .ignore)
@@ -317,14 +317,14 @@ struct PillLabel: View {
     var tint: Color = FootballTheme.accent
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: FootballSpacing.xs) {
             if let systemImage { Image(systemName: systemImage) }
             Text(text)
         }
         .font(.caption2.weight(.bold))
         .foregroundStyle(tint)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, FootballSpacing.sm)
+        .padding(.vertical, FootballSpacing.xs)
         .background(tint.opacity(0.12), in: Capsule())
     }
 }
@@ -360,7 +360,7 @@ struct PitchView: View {
                 .padding(10)
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated().reversed()), id: \.offset) { rowIndex, row in
-                    HStack(spacing: 4) {
+                    HStack(spacing: FootballSpacing.xs) {
                         ForEach(Array(row.enumerated()), id: \.offset) { slotIndex, player in
                             PitchToken(player: player, expectedPosition: formation.pitchRows[rowIndex][slotIndex]) {
                                 if let player { onTap?(player) }
@@ -455,9 +455,9 @@ struct PlayerRow: View {
     var showValue = false
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: FootballSpacing.md) {
             RatingBadge(value: player.overall)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: FootballSpacing.xs) {
                 HStack(spacing: 6) {
                     Text(player.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                     if player.isInjured {
@@ -467,8 +467,8 @@ struct PlayerRow: View {
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 ConditionBar(value: player.condition).frame(maxWidth: 140)
             }
-            Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 4) {
+            Spacer(minLength: FootballSpacing.xs)
+            VStack(alignment: .trailing, spacing: FootballSpacing.xs) {
                 if isStarter { PillLabel(text: "TITULAR") }
                 if showValue {
                     Text(FootballFormat.money(player.marketValue)).font(.caption.weight(.semibold)).foregroundStyle(FootballTheme.accent)

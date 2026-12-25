@@ -15,7 +15,7 @@ struct FootballSecondaryButtonStyle: ButtonStyle {
         configuration.label
             .foregroundStyle(ink)
             .padding(.horizontal, 10)
-            .padding(.vertical, 8)
+            .padding(.vertical, FootballSpacing.sm)
             .background(fill.opacity(configuration.isPressed ? 0.30 : 0.16), in: Capsule())
             .opacity(isEnabled ? 1 : 0.45)
             .contentShape(Capsule())

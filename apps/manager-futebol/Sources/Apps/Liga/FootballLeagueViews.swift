@@ -172,6 +172,7 @@ struct FootballTableView: View {
         let isUser = row.team.id == career.selectedClubID
         let numbers = [row.played, row.wins, row.draws, row.losses]
         let zone = zoneColor(index: index, division: division)
+        let label = "\(index + 1)º \(row.team.name), \(row.points) pontos, \(row.played) jogos, saldo \(row.goalDifference)"
         return HStack(spacing: 4) {
             Text("\(index + 1)")
                 .font(.caption.weight(.heavy).monospacedDigit())
@@ -190,9 +191,9 @@ struct FootballTableView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(Array(numbers.enumerated()), id: \.offset) { _, value in
-                Text("\(value)").frame(width: Self.numberWidth, alignment: .trailing)
+                Text("\(value)").monospacedDigit().frame(width: Self.numberWidth, alignment: .trailing)
             }
-            Text(FootballFormat.signed(row.goalDifference)).frame(width: Self.numberWidth, alignment: .trailing)
+            Text(FootballFormat.signed(row.goalDifference)).monospacedDigit().frame(width: Self.numberWidth, alignment: .trailing)
             Text("\(row.points)")
                 .font(.subheadline.weight(.heavy).monospacedDigit())
                 .frame(width: Self.pointsWidth, alignment: .trailing)
@@ -206,7 +207,7 @@ struct FootballTableView: View {
         }
         .background(isUser ? FootballTheme.accent.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(index + 1)º \(row.team.name), \(row.points) pontos, \(row.played) jogos, saldo \(row.goalDifference)")
+        .accessibilityLabel(isUser ? label + ", seu clube" : label)
     }
 
     private func legend(color: Color, text: String) -> some View {
