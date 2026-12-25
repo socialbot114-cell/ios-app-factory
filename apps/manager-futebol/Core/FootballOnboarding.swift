@@ -159,4 +159,51 @@ extension FootballCareer {
         world.coach.contract = nil
         addInbox(.finance, title: "Multa rescisória", body: "O clube pagou \(FootballFormat.money(amount)) pela rescisão do seu contrato.")
     }
+
+    /// Reabre as boas-vindas e o roteiro sem mexer em clube, caixa, elenco ou calendário.
+    /// Com partida em andamento não reabre: o roteiro voltaria ao começo no meio do jogo.
+    @discardableResult
+    mutating func replayOnboardingAndGuide() -> Bool {
+        guard selectedClubID != nil, liveMatch == nil else { return false }
+        replayFirstCareerGuide()
+        return true
+    }
+}
+
+// MARK: - O que muda em cada dificuldade
+
+extension Difficulty {
+    /// Uma frase, em linguagem simples, do que a dificuldade muda. Os sinais batem com os números de `Difficulty` (ver testes).
+    var whatChanges: String {
+        switch self {
+        case .easy: return "Rivais mais fracos, diretoria mais paciente, receitas maiores e compras mais baratas."
+        case .normal: return "Nada muda: é a experiência padrão do jogo."
+        case .hard: return "Rivais mais fortes, diretoria mais impaciente, receitas menores e compras mais caras."
+        }
+    }
+}
+
+// MARK: - Página da introdução
+
+/// Lembra em que página da introdução o jogador parou, para reabrir nela se o app fechar.
+enum FootballOnboardingMemory {
+    static let key = "football.onboarding.page.v1"
+    static let pageRange = 0...4
+
+    static func clamp(_ page: Int) -> Int {
+        min(max(page, pageRange.lowerBound), pageRange.upperBound)
+    }
+
+    /// Página a abrir: a salva, limitada a 0...4, ou a primeira quando não há nada salvo.
+    static func page(stored: Int?) -> Int {
+        clamp(stored ?? 0)
+    }
+
+    static func savedPage(in defaults: UserDefaults) -> Int {
+        page(stored: defaults.object(forKey: key) as? Int)
+    }
+
+    static func save(_ page: Int, in defaults: UserDefaults) {
+        defaults.set(clamp(page), forKey: key)
+    }
 }
