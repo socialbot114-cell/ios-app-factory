@@ -942,6 +942,12 @@ struct FootballLiveTacticsPanel: View {
 
     private var userSide: MatchSideState? { career.liveMatch?.userSide }
 
+    /// Troca sugerida para quem está com condição abaixo de 40 (só leitura; fora da prévia estática).
+    private var suggestion: LiveSubstitutionSuggestion? {
+        guard !locked, let live = career.liveMatch else { return nil }
+        return FootballLiveAssist.substitutionSuggestion(for: live, players: career.playersByID())
+    }
+
     var body: some View {
         if let side = userSide {
             VStack(alignment: .leading, spacing: 16) {
@@ -1017,6 +1023,19 @@ struct FootballLiveTacticsPanel: View {
                         .pickerStyle(.menu)
                         .disabled(locked)
                     }
+                }
+                // Linha discreta, só quando há sugestão: não aparece nos outros casos e não mexe nos botões acima.
+                if let found = suggestion, let out = career.player(found.outID), let incoming = career.player(found.incomingID) {
+                    Button {
+                        _ = career.substitute(outgoingID: found.outID, incomingID: found.incomingID)
+                    } label: {
+                        Label("Sugestão: sai \(out.lastName), entra \(incoming.lastName) · \(found.reason)", systemImage: "battery.25percent")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(FootballTheme.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("live-sub-suggestion")
                 }
                 Button(action: onSubstitutions) {
                     Label("Substituições (\(side.substitutionsUsed)/\(LiveMatchState.maxSubstitutions))", systemImage: "arrow.left.arrow.right")
