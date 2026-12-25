@@ -225,27 +225,3 @@ struct FootballSystemSettingsPanel: View {
         .accessibilityIdentifier("settings-wallpaper-\(style.rawValue)")
     }
 }
-
-/// Reabre as boas-vindas e o roteiro da primeira carreira. Não apaga nada: clube, caixa, elenco e calendário seguem como estão.
-/// `onReplayIntro` deve abrir um `FootballOnboardingView` (em FootballModesView, com um fullScreenCover).
-struct FootballOnboardingReplayPanel: View {
-    @Binding var career: FootballCareer
-    let onReplayIntro: () -> Void
-
-    var body: some View {
-        FactoryPanel(title: "Boas-vindas e roteiro", systemImage: "sparkles") {
-            Text("Rever a apresentação do jogo e o roteiro da primeira partida. Nada da carreira é apagado.")
-                .font(.caption).foregroundStyle(.secondary)
-            Button("Rever boas-vindas e roteiro") {
-                career.replayOnboardingAndGuide()
-                onReplayIntro()
-            }
-            .buttonStyle(FootballSecondaryButtonStyle())
-            .disabled(career.liveMatch != nil)
-            .accessibilityIdentifier("settings-replay-onboarding")
-            if career.liveMatch != nil {
-                Text("Disponível quando a partida em andamento terminar.").font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
-}

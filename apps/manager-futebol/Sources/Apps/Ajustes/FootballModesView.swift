@@ -8,6 +8,7 @@ struct FootballModesView: View {
     var onAlert: (String) -> Void = { _ in }
     var saveSlots: FootballSaveSlotsView? = nil
     @State private var showsIntro = false
+    @State private var showsGlossary = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -63,6 +64,9 @@ struct FootballModesView: View {
                 Button("Rever as boas-vindas") { showsIntro = true }
                     .buttonStyle(FootballSecondaryButtonStyle())
                     .accessibilityIdentifier("intro-replay")
+                Button("Glossário do jogo") { showsGlossary = true }
+                    .buttonStyle(FootballSecondaryButtonStyle())
+                    .accessibilityIdentifier("glossary-open")
                 if career.selectedClubID != nil {
                     Divider()
                     Text("Roteiro da primeira partida")
@@ -82,5 +86,6 @@ struct FootballModesView: View {
         .fullScreenCover(isPresented: $showsIntro) {
             FootballOnboardingView(career: $career) { showsIntro = false }
         }
+        .sheet(isPresented: $showsGlossary) { FootballGlossarySheet() }
     }
 }
