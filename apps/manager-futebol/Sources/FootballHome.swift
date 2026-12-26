@@ -916,7 +916,7 @@ struct FootballHome: View {
             searchSeed = "Aur"
             showSearch = true
         case "academy": openApp = .academy
-        case "store": openApp = .store
+        case "store": openApp = FootballFeatureFlags.storeVisible ? .store : .manager
         case "notes":
             career.addNote("Renovar com Cauê Pereira antes do fim da temporada")
             career.addNote("Conversar com o capitão sobre o rodízio")
