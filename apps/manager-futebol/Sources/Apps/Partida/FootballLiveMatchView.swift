@@ -46,6 +46,8 @@ struct FootballLiveMatchView: View {
     @State private var goalNotice: LiveGoalNotice?
     @State private var noticeMinute = 0
     @State private var noticeTask: Task<Void, Never>?
+    /// Motivo da última pausa automática (pênalti, expulsão ou lesão do seu time). Some quando o relógio volta ou o jogo avança.
+    @State private var autoPauseNote: LiveStopReason?
 
     /// O que o relógio faz quando sai gol, pênalti ou lesão.
     enum KeyMomentMode: String, CaseIterable, Identifiable {
@@ -287,6 +289,13 @@ struct FootballLiveMatchView: View {
                     .pickerStyle(.segmented)
                     .frame(maxWidth: 150)
                     .accessibilityIdentifier("live-speed")
+                }
+                // Abaixo da fileira do relógio: o botão Continuar fica no mesmo lugar. A linha só existe quando a pausa foi automática.
+                if let autoPauseNote {
+                    Label(autoPauseNote.label, systemImage: "pause.circle")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("live-auto-pause-note")
                 }
                 HStack(spacing: 10) {
                     Button { advance(minutes: 5) } label: {
@@ -884,6 +893,8 @@ struct FootballLiveMatchView: View {
     private func startClock() {
         tickTask?.cancel()
         guard !staticPreview, career.liveMatch?.sim.finished == false else { return }
+        // Retomar o relógio apaga o motivo da pausa anterior.
+        autoPauseNote = nil
         running = true
         tickTask = Task { @MainActor in
             while !Task.isCancelled {
@@ -902,16 +913,24 @@ struct FootballLiveMatchView: View {
                     running = false
                     return
                 }
-                // Pausa automática no intervalo e a cada expulsão para o treinador reagir.
-                if after?.sim.minute == 45 || (after?.sim.events.filter { $0.kind == .redCard }.count ?? 0) > reds {
+                // Pausa automática no intervalo e a cada expulsão para o treinador reagir; a expulsão deixa o motivo na tela.
+                let redCards = after?.sim.events.filter { $0.kind == .redCard } ?? []
+                if redCards.count > reds {
+                    // Testes de interface não ganham a linha de motivo, para o layout dos botões não mudar.
+                    if !FactoryCapture.isUITesting { autoPauseNote = .redCard(teamID: redCards.last?.teamID) }
+                    running = false
+                    return
+                }
+                if after?.sim.minute == 45 {
                     running = false
                     return
                 }
                 // Pênalti e lesão do seu time pedem decisão agora, como a expulsão: o relógio para em qualquer modo.
                 // UI tests e capturas seguem sem essa pausa para a partida terminar sozinha.
                 if !FactoryCapture.isUITesting, FactoryCapture.screen == nil,
-                   FootballLiveAssist.stopReason(events: after?.sim.events ?? [], after: minuteBefore,
-                                                 userTeamID: career.selectedClubID) != nil {
+                   let reason = FootballLiveAssist.stopReason(events: after?.sim.events ?? [], after: minuteBefore,
+                                                              userTeamID: career.selectedClubID) {
+                    autoPauseNote = reason
                     running = false
                     return
                 }
@@ -933,11 +952,13 @@ struct FootballLiveMatchView: View {
 
     private func advance(minutes: Int) {
         stopClock()
+        autoPauseNote = nil
         career.liveAdvance(minutes: minutes)
     }
 
     private func skipToEnd() {
         stopClock()
+        autoPauseNote = nil
         career.liveAdvance(minutes: 200)
     }
 }
