@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [release/1.1-33]
-    paths: [".github/workflows/football-appstore-inspect.yml"]
+    paths: [".github/workflows/football-appstore-inspect.yml", "tools/football_asc_store_inspect.py"]
 permissions:
   contents: read
 jobs:
@@ -25,3 +25,5 @@ jobs:
           export APPLE_API_KEY_P8_BASE64=$(printf '%s' "$APPLE_API_KEY_P8" | base64 -w0)
           unset APPLE_API_KEY_P8
           "$RUNNER_TEMP/venv/bin/python" tools/football_asc.py
+          echo "===== PAGINA DA APP STORE ====="
+          "$RUNNER_TEMP/venv/bin/python" tools/football_asc_store_inspect.py
