@@ -10,6 +10,8 @@ struct SummaryChange: Codable, Equatable, Identifiable {
     let delta: Int?
     let text: String
     let cause: String
+    /// Valor já formatado que o chip mostra quando não há variação numérica (ex.: caixa). Opcional: saves antigos decodificam sem ele.
+    var value: String? = nil
 }
 
 struct PostMatchSummary: Codable, Equatable {
@@ -73,7 +75,8 @@ extension FootballCareer {
             let cashDelta = transferBudget - before.cash
             if cashDelta != 0 {
                 let signed = (cashDelta > 0 ? "+" : "−") + FootballFormat.money(abs(cashDelta))
-                changes.append(SummaryChange(label: "Caixa", delta: nil, text: "Caixa \(FootballFormat.money(before.cash)) → \(FootballFormat.money(transferBudget)) (\(signed)).", cause: parts.joined(separator: " · ")))
+                changes.append(SummaryChange(label: "Caixa", delta: nil, text: "Caixa \(FootballFormat.money(before.cash)) → \(FootballFormat.money(transferBudget)) (\(signed)).", cause: parts.joined(separator: " · "),
+                                             value: FootballFormat.money(transferBudget)))
             }
         }
 
@@ -141,7 +144,7 @@ extension FootballCareer {
         }
 
         // Atenção: o que vence ou pede decisão antes do próximo jogo.
-        var attention: [String] = agenda.prefix(3).map { "\($0.title): \($0.deadlineText)" }
+        var attention: [String] = agenda.prefix(3).map { "\($0.title) · \($0.deadlineText)" }
         if pendingPress != nil { attention.append("Coletiva de imprensa aguardando resposta.") }
         let missing = starters.filter { !$0.isAvailable(matchDay: matchDayIndex) }
         if !missing.isEmpty { attention.append("Titulares indisponíveis: \(missing.prefix(3).map(\.name).joined(separator: ", ")).") }
