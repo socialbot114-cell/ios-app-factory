@@ -49,6 +49,9 @@ struct FootballPostMatchSummaryPanel: View {
                 Text(delta > 0 ? "+\(delta)" : "\(delta)")
                     .font(.caption.weight(.heavy).monospacedDigit())
                     .foregroundStyle(delta > 0 ? Color.green : Color.red)
+            } else if let value = change.value {
+                // Chip sem variação numérica (ex.: caixa): mostra o valor atual, senão o chip parece incompleto.
+                Text(value).font(.caption.weight(.semibold).monospacedDigit())
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)

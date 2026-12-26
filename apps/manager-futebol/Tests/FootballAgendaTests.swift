@@ -88,4 +88,19 @@ final class FootballAgendaTests: XCTestCase {
         XCTAssertEqual(result.days, game.worldDay - day)
         XCTAssertEqual(result.days, 1)
     }
+
+    /// O prazo concorda com o número de dias: 0 termina hoje, 1 fica no singular, N no plural.
+    func testDeadlineTextAgreesWithTheNumberOfDays() {
+        func item(_ days: Int, kind: FootballAgendaItem.Kind = .event) -> FootballAgendaItem {
+            FootballAgendaItem(id: "t", kind: kind, title: "Confusão no treino: Alex Oliveira", detail: "", destination: .alerts,
+                               deadlineWorldDay: days, daysRemaining: days, expiresOnCalendarAdvance: kind != .contract)
+        }
+        XCTAssertEqual(item(0).deadlineText, "Termina hoje · vence ao avançar")
+        XCTAssertEqual(item(1).deadlineText, "Resta 1 dia de calendário · vence ao avançar")
+        XCTAssertEqual(item(2).deadlineText, "Restam 2 dias de calendário")
+        XCTAssertEqual(item(5).deadlineText, "Restam 5 dias de calendário")
+        XCTAssertEqual(item(0, kind: .contract).deadlineText, "Ao encerrar a temporada · termina hoje")
+        XCTAssertEqual(item(1, kind: .contract).deadlineText, "Ao encerrar a temporada · 1 dia de calendário")
+        XCTAssertEqual(item(3, kind: .contract).deadlineText, "Ao encerrar a temporada · 3 dias de calendário")
+    }
 }
