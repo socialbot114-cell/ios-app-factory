@@ -333,7 +333,7 @@ struct PhoneHomeScreen: View {
             if editing { tapInEditMode(folder.id) } else { openFolder = PhoneFolderRef(id: folder.id) }
         } label: {
             VStack(spacing: 4) {
-                PhoneFolderTile(apps: folder.appIDs.compactMap { PhoneApp(rawValue: $0) })
+                PhoneFolderTile(apps: folder.appIDs.compactMap { PhoneApp(rawValue: $0) }.filter(\.isVisible))
                     .overlay {
                         if editing && selectedID == folder.id {
                             RoundedRectangle(cornerRadius: 15, style: .continuous).stroke(.white, lineWidth: 3)

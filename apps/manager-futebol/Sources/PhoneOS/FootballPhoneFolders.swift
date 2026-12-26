@@ -76,7 +76,7 @@ struct PhoneFolderSheet: View {
                             .onSubmit { onAction(.rename(folder: folderID, name: name)) }
                             .accessibilityIdentifier("folder-name")
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 16) {
-                            ForEach(folder.appIDs.compactMap { PhoneApp(rawValue: $0) }) { app in
+                            ForEach(folder.appIDs.compactMap { PhoneApp(rawValue: $0) }.filter(\.isVisible)) { app in
                                 VStack(spacing: 6) {
                                     Button {
                                         dismiss()

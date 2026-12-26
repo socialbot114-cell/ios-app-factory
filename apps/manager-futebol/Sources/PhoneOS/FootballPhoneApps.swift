@@ -124,5 +124,9 @@ enum PhoneApp: String, CaseIterable, Identifiable {
     }
 
     static let dock: [PhoneApp] = [.manager, .messages, .social, .club]
-    static var grid: [PhoneApp] { allCases.filter { !dock.contains($0) } }
+
+    /// Apps que o jogador pode ver neste build. A Loja some enquanto `FootballFeatureFlags.storeVisible` for false.
+    var isVisible: Bool { self != .store || FootballFeatureFlags.storeVisible }
+    static var visibleCases: [PhoneApp] { allCases.filter(\.isVisible) }
+    static var grid: [PhoneApp] { visibleCases.filter { !dock.contains($0) } }
 }
