@@ -60,6 +60,33 @@ final class FootballLiveFlowTests: XCTestCase {
         XCTAssertNil(FootballLiveAssist.stopReason(events: events, after: 50, userTeamID: 0))
     }
 
+    func testStopReasonLabelNamesPenalty() {
+        XCTAssertEqual(LiveStopReason.penalty(teamID: 4).label, "Pausa: pênalti")
+        XCTAssertEqual(LiveStopReason.penalty(teamID: nil).label, "Pausa: pênalti", "O time não muda o texto")
+    }
+
+    func testStopReasonLabelNamesRedCard() {
+        XCTAssertEqual(LiveStopReason.redCard(teamID: 4).label, "Pausa: expulsão")
+        XCTAssertEqual(LiveStopReason.redCard(teamID: nil).label, "Pausa: expulsão", "O time não muda o texto")
+    }
+
+    func testStopReasonLabelNamesUserInjury() {
+        XCTAssertEqual(LiveStopReason.userInjury(playerID: 5).label, "Pausa: lesão no seu time")
+        XCTAssertEqual(LiveStopReason.userInjury(playerID: nil).label, "Pausa: lesão no seu time", "O jogador não muda o texto")
+    }
+
+    func testStopReasonLabelFollowsTheEventThatStoppedTheClock() {
+        let penalty = [event(30, .penaltyAwarded, team: 4, player: 9)]
+        let penaltyReason = FootballLiveAssist.stopReason(events: penalty, after: 29, userTeamID: 0)
+        XCTAssertEqual(penaltyReason?.label, "Pausa: pênalti")
+        let ownInjury = [event(40, .injury, team: 0, player: 5)]
+        let injuryReason = FootballLiveAssist.stopReason(events: ownInjury, after: 39, userTeamID: 0)
+        XCTAssertEqual(injuryReason?.label, "Pausa: lesão no seu time")
+        let rivalInjury = [event(40, .injury, team: 4, player: 9)]
+        XCTAssertNil(FootballLiveAssist.stopReason(events: rivalInjury, after: 39, userTeamID: 0)?.label,
+                     "Lesão do rival não pausa, logo não há texto de pausa")
+    }
+
     // MARK: - Sugestão de troca (item 9)
 
     func testSubstitutionSuggestionIsNilWhileEveryoneIsFresh() throws {

@@ -10,6 +10,15 @@ enum LiveStopReason: Equatable {
     case penalty(teamID: Int?)
     case redCard(teamID: Int?)
     case userInjury(playerID: Int?)
+
+    /// Texto curto do motivo da pausa automática, para a linha discreta ao lado do relógio.
+    var label: String {
+        switch self {
+        case .penalty: return "Pausa: pênalti"
+        case .redCard: return "Pausa: expulsão"
+        case .userInjury: return "Pausa: lesão no seu time"
+        }
+    }
 }
 
 /// Troca sugerida para um atleta do seu time com a condição baixa.
