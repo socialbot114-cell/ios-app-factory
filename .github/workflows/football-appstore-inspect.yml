@@ -2,6 +2,9 @@ name: Football App Store inspect
 # Somente leitura: lista o app, as versões da App Store e os builds. Não altera nada no App Store Connect.
 on:
   workflow_dispatch:
+  push:
+    branches: [release/1.1-33]
+    paths: [".github/workflows/football-appstore-inspect.yml"]
 permissions:
   contents: read
 jobs:
