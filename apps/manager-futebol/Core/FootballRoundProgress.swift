@@ -12,7 +12,7 @@ struct FootballRoundProgress: Equatable {
     /// Progresso da meta da diretoria, de 0 a 1; nil quando o clube não tem meta.
     var objectiveProgress: Double?
 
-    /// Frases na ordem: posição, caixa e meta. Vazio quando a rodada não mexeu em nada.
+    /// Frases na ordem: posição, caixa e meta. Vazio quando a rodada não mexeu em nada e o clube não tem meta.
     var lines: [String] {
         var phrases: [String] = []
         let moved = positionBefore - positionAfter
@@ -37,7 +37,7 @@ struct FootballRoundSnapshot: Equatable {
     var position: Int
     /// Caixa do clube, em reais.
     var cash: Int
-    /// Progresso da meta da diretoria, de 0 a 1; nil enquanto o app não mede a meta.
+    /// Progresso da meta da diretoria, de 0 a 1; nil quando não há meta a medir.
     var objectiveProgress: Double?
 }
 
@@ -50,9 +50,18 @@ extension FootballRoundProgress {
 }
 
 extension FootballCareer {
-    /// Foto do clube para a faixa; nil quando o clube não está na tabela da divisão.
+    /// Foto do clube para a faixa; nil quando o clube não está na tabela da divisão. A meta sai da posição e do alvo da diretoria (PIL-05 v4).
     func captureRoundSnapshot() -> FootballRoundSnapshot? {
         guard let position = userPosition else { return nil }
-        return FootballRoundSnapshot(position: position, cash: transferBudget, objectiveProgress: nil)
+        let progress = Self.objectiveProgress(position: position, teams: standings.count, target: boardTarget)
+        return FootballRoundSnapshot(position: position, cash: transferBudget, objectiveProgress: progress)
+    }
+
+    /// Progresso da meta da diretoria, de 0 a 1: 1 quando a posição já cumpre o alvo (ou o alvo é a divisão inteira);
+    /// senão, a fração do caminho do último lugar até o alvo. Ex.: alvo 16 de 20 e 17º lugar dá 0,75.
+    static func objectiveProgress(position: Int, teams: Int, target: Int) -> Double {
+        guard target < teams else { return 1 }
+        guard position > target else { return 1 }
+        return min(max(Double(teams - position) / Double(teams - target), 0), 1)
     }
 }

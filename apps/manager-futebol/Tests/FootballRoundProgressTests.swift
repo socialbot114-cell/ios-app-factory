@@ -34,14 +34,34 @@ final class FootballRoundProgressTests: XCTestCase {
         XCTAssertTrue(FootballRoundProgress(before: snapshot, after: snapshot).lines.isEmpty)
     }
 
-    /// A foto da rodada vem da posição e do caixa do clube; sem clube escolhido não há foto. A meta ainda não é medida pelo app (PIL-05, decisão pendente).
+    /// A foto da rodada vem da posição, do caixa e da meta do clube; sem clube escolhido não há foto (PIL-05 v4).
     func testCareerSnapshotReadsPositionAndCash() throws {
         XCTAssertNil(FootballCareer(seed: 7).captureRoundSnapshot(), "Sem clube escolhido não há foto da rodada")
         var career = FootballCareer(seed: 7)
         XCTAssertTrue(career.chooseClub(0))
         let snapshot = try XCTUnwrap(career.captureRoundSnapshot())
-        XCTAssertEqual(snapshot.position, career.userPosition)
+        let position = try XCTUnwrap(career.userPosition)
+        XCTAssertEqual(snapshot.position, position)
         XCTAssertEqual(snapshot.cash, career.transferBudget)
-        XCTAssertNil(snapshot.objectiveProgress, "A meta da diretoria ainda não é medida pelo app (PIL-05)")
+        let progress = try XCTUnwrap(snapshot.objectiveProgress, "A meta da diretoria agora é medida pelo app")
+        XCTAssertEqual(progress, FootballCareer.objectiveProgress(position: position, teams: career.standings.count, target: career.boardTarget))
+        XCTAssertTrue((0...1).contains(progress))
+    }
+
+    /// A meta da diretoria vai de 0 a 1: 100% quando a posição já cumpre o alvo, e logo abaixo dele a fração do caminho do último lugar (PIL-05 v4).
+    func testObjectiveProgressMeasuresTheWayToTheBoardTarget() {
+        XCTAssertEqual(FootballCareer.objectiveProgress(position: 1, teams: 20, target: 1), 1)
+        XCTAssertEqual(FootballCareer.objectiveProgress(position: 2, teams: 20, target: 1), 18.0 / 19.0, accuracy: 0.000001)
+        XCTAssertEqual(FootballCareer.objectiveProgress(position: 20, teams: 20, target: 1), 0)
+        // Evitar o rebaixamento com 20 clubes (alvo 16): dentro da meta, 100%; o 17º, 75%; o último, 0%.
+        XCTAssertEqual(FootballCareer.objectiveProgress(position: 16, teams: 20, target: 16), 1)
+        XCTAssertEqual(FootballCareer.objectiveProgress(position: 17, teams: 20, target: 16), 0.75, accuracy: 0.000001)
+        XCTAssertEqual(FootballCareer.objectiveProgress(position: 20, teams: 20, target: 16), 0)
+        // "Terminar entre os 20 primeiros": qualquer posição cumpre.
+        XCTAssertEqual(FootballCareer.objectiveProgress(position: 19, teams: 20, target: 20), 1)
+        // A faixa mostra a meta arredondada, depois da frase da posição.
+        let band = FootballRoundProgress(before: FootballRoundSnapshot(position: 16, cash: 0, objectiveProgress: 1),
+                                         after: FootballRoundSnapshot(position: 17, cash: 0, objectiveProgress: 0.75))
+        XCTAssertEqual(band.lines, ["caiu uma posição", "meta da diretoria em 75%"])
     }
 }
