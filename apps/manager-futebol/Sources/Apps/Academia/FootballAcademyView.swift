@@ -316,6 +316,7 @@ struct FootballYouthDetailView: View {
                     Text("\(player.age) anos · \(player.detail.title) · \(profile.hometown)").font(.caption).foregroundStyle(.secondary)
                 }
             }
+            actions(player)
             FactoryPanel(title: "Potencial estimado", systemImage: "scope") {
                 Text("\(estimate.lowerBound)–\(estimate.upperBound)").font(.system(size: 34, weight: .heavy, design: .rounded).monospacedDigit())
                 rangeBar(estimate)
@@ -338,7 +339,6 @@ struct FootballYouthDetailView: View {
                 Text("Mentor e observação gastam ações (\(career.academy.points)/\(career.academyPointsMax)). A base renova 50% na metade da temporada e 100% no fim.")
                     .font(.caption).foregroundStyle(.secondary)
             }
-            actions(player)
         }
         .padding(16)
     }

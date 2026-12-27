@@ -49,12 +49,12 @@ struct FootballMarketView: View {
                 }
                 if !career.offers.isEmpty { FootballOffersPanel(career: $career, onAlert: onAlert) }
                 FootballTransferRacePanel(career: $career) { selected = PlayerSelection(id: $0) }
-                FootballRecruitmentHub(career: $career, onAlert: onAlert) { selected = PlayerSelection(id: $0) }
                 Picker("Seção", selection: $section) {
                     ForEach(MarketSection.allCases) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("market-section")
+                FootballRecruitmentHub(career: $career, onAlert: onAlert) { selected = PlayerSelection(id: $0) }
                 switch section {
                 case .free: freeAgents
                 case .clubs: clubPlayers
