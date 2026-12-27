@@ -46,4 +46,43 @@ final class FootballUnlockQueueTests: XCTestCase {
         XCTAssertEqual(roundTrip.unlockQueue, career.unlockQueue)
         XCTAssertEqual(roundTrip, career)
     }
+
+    // MARK: - Entradas da carreira (MRC-01): conquista, meta e dispensa da faixa
+
+    func testAchievementUnlockQueuesOneNoticeFromTheCareer() throws {
+        var career = FootballCareer(seed: 7)
+        career.queueAchievementUnlock(.firstWin)
+        career.queueAchievementUnlock(.firstWin)
+        XCTAssertEqual(career.unlockQueue.map(\.id), ["conquista-firstWin"], "Repetir a mesma conquista não duplica o aviso")
+        let notice = try XCTUnwrap(career.unlockQueue.first)
+        XCTAssertEqual(notice.title, Achievement.firstWin.title)
+        XCTAssertEqual(notice.detail, Achievement.firstWin.detail)
+        XCTAssertEqual(notice.symbol, Achievement.firstWin.symbol)
+        XCTAssertEqual(notice.appID, "trophies", "Tocar no aviso abre Troféus")
+    }
+
+    func testQuestUnlockQueuesNoticeThatOpensMetas() throws {
+        var career = FootballCareer(seed: 7)
+        let quest = Quest(id: 900, templateID: "test-quest", title: "Palpite do dia", detail: "Teste.",
+                          counter: "bets", baseline: 0, target: 1_000, reward: QuestReward(),
+                          expiresWorldDay: 999, seasonal: false)
+        career.queueQuestUnlock(quest)
+        let notice = try XCTUnwrap(career.unlockQueue.first)
+        XCTAssertEqual(notice.id, "meta-900")
+        XCTAssertEqual(notice.title, "Palpite do dia")
+        XCTAssertEqual(notice.symbol, "checklist")
+        XCTAssertEqual(notice.appID, "quests", "Tocar no aviso abre Metas")
+    }
+
+    func testFinishUnlockOnlyRemovesTheNoticeOnScreen() {
+        var career = FootballCareer(seed: 7)
+        career.queueAchievementUnlock(.firstWin)
+        career.enqueueUnlock(notice(1))
+        career.finishUnlock(id: "meta-1")
+        XCTAssertEqual(career.unlockQueue.map(\.id), ["conquista-firstWin", "meta-1"], "Dispensar um aviso que não está na faixa não mexe na fila")
+        career.finishUnlock(id: "conquista-firstWin")
+        XCTAssertEqual(career.unlockQueue.map(\.id), ["meta-1"])
+        career.finishUnlock(id: "conquista-firstWin")
+        XCTAssertEqual(career.unlockQueue.map(\.id), ["meta-1"], "Toque repetido não tira o aviso seguinte")
+    }
 }
