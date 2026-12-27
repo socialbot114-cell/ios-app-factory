@@ -309,4 +309,40 @@ Achados:
 - `.factoryPage()` tem ScrollView (`FactoryShared/FactoryShared.swift:143-149`), e as raízes de mercado e academia o usam (`FootballMarketViews.swift:67`, `FootballAcademyView.swift:47`). Os achados de dobra valem como escritos.
 - Leitura de todos os apps da lista concluída (lotes 1 a 13).
 - Confirmar no aparelho as posições da tabela, principalmente o limite de 667 pt.
-- Os achados 2 e 3 pedem decisão de layout antes de mexer no código.
+- Decisões de layout dos achados pendentes: registradas na seção 'Decisões do agente' abaixo (27/dez, 20:49 BRT).
+
+## Decisões do agente sobre os itens abertos (27/dez, 20:49 BRT)
+
+O usuário delegou ao agente as decisões de produto e de implementação. Estas são as escolhas; qualquer uma pode ser trocada pelo usuário. Nada aqui está implementado: cada item entra em fatia pequena no `feature/entrega-a-ritmo`, sem compilador, e só fica verificado quando o V do head passar.
+
+Critérios:
+- Confirmação só para ação que gasta dinheiro, tira ou recusa algo (contrato, oferta, jogador, funcionário, programa) e não tem desfazer. É a regra do FLX-07 no roteiro. A confirmação soma um toque, e a decisão continua dentro de dois toques (PIL-02).
+- Custo já visível no botão, ou ação sem perda grave: sem confirmação.
+- Sem confirmação, o botão ou o texto mostra o efeito antes do toque.
+- Layout: a ação principal aparece sem rolar, e nenhum conteúdo some.
+
+Decisões:
+1. Tela de bloqueio (achado 3 do início): o primeiro item pendente sobe acima da faixa de dias. Layout aceito.
+2. Lote 5, Mensagens (`FootballInboxView.swift:400-420`): "Listar para venda" e "Recusar" pedem confirmação, como "Aceitar" já pede.
+3. Lote 8, arcos (`FootballStoryArcPanel.swift:52`): sem confirmação. São escolhas de jogo, e o efeito tem de aparecer no texto da opção antes do toque (conferir na tela). O desfazer curto fica para o FLX-07.
+4. Lote 9, Metas (`FootballGoalsPanels.swift:20`): "Trocar por outra" pede confirmação, como já previsto no FLX-07.
+5. Lote 10, vida do treinador (`FootballCoachLifeView.swift:121`, `:167`; `FootballPersonalPlanView.swift:108`): "Vender bens" e "Resgatar investimento" pedem confirmação, porque mexem em dinheiro. "Desmarcar um dia" fica sem confirmação, porque é um compromisso de um dia e não gasta dinheiro nem tira nada de forma permanente.
+6. Lote 11, Marca (`FootballGrowthView.swift:13-21`): as propostas (TV, cotas e contrato de imagem) sobem para logo abaixo da pressão; os indicadores vêm depois. Layout aceito.
+7. Lote 11, Palpite+ (`FootballBettingView.swift:34-35`, `:206-242`): barra fixa no rodapé com "Bilhete (N) · Confirmar", no padrão da barra do Gestor. Layout aceito.
+8. Lote 11, Palpite+, pausa (`FootballBettingView.swift:28-33`, `:159-180`): durante a pausa, odds e bilhete ficam desabilitados, com o motivo acima da lista. A tela passa a mostrar o que o Core já recusa.
+9. Lote 11, autoexclusão (`FootballCareer+Betting.swift:207-209`): "Pausa de 5, 10 ou 20 dias" pede confirmação com a data final e avisa que o prazo não encurta. A extensão já está corrigida no Core (`max`). Motivo: jogo responsável.
+10. Lote 11 (fora do PIL-01) e lote 13: "Assinar" de TV, cota, contrato de imagem e patrocinador, "Lançar campanha" e "Aceitar" contrato de marca pedem confirmação. O FLX-07 já prevê TV e patrocínio; campanha e contrato de marca gastam caixa ou assumem publicações.
+11. Lote 12, Negócios (`FootballBusinessView.swift:21-29`): faixa "Decisões pendentes" no topo, com as propostas abertas; o resto em seções que se recolhem. Layout aceito.
+12. Lote 12, Negócios, ações (`FootballCommercialDelegationView.swift:75`, `FootballBusinessDealsView.swift:130`, `FootballBusinessView.swift:100`): pedem confirmação "Aceitar" naming e proposta de empresário (compromisso de várias temporadas), "Dispensar" gerente comercial, "Cancelar" amistoso, e "Iniciar" e "Encerrar" programa social. "Ampliar" a loja não pede: o custo já está no botão.
+13. Lote 13, Chuteira (`FootballSocialView.swift:20-32`): a nova publicação sobe para logo depois dos números. "Publicar" fixo no rodapé fica para depois. Layout aceito.
+14. Lote 13, "Rebater" (`FootballPublicSphereViews.swift:138-140`): o botão mostra "aumenta a polêmica". Sem confirmação.
+15. Lote 13, respostas à crise (`FootballSocialView.swift:46-47`): sem confirmação. São urgentes e explicam o efeito no texto.
+
+Ordem sugerida para implementar, do menor risco ao maior:
+(a) textos e rótulos (item 14);
+(b) confirmações com o padrão que já existe em Mensagens (itens 2, 4, 5, 9, 10 e 12);
+(c) reordenação de layout (itens 1, 6 e 13);
+(d) barra fixa e estados desabilitados (itens 7 e 8);
+(e) faixa "Decisões pendentes" (item 11).
+
+Antes de cada mudança, conferir se algum teste de UI toca a ação (busca em `UITests/`), porque uma confirmação nova quebra um teste que espera o efeito imediato.
