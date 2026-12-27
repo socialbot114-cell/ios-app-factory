@@ -30,7 +30,8 @@ enum FootballCalendarClock {
         return date
     }
 
-    /// Meia-noite do dia do jogo. Rodadas de liga caem no domingo; fases da copa, na quarta seguinte.
+    /// Meia-noite do dia do jogo. Rodadas de liga caem no domingo; cada fase da copa cai na quarta-feira logo após
+    /// a rodada de liga que a antecede (3 dias depois desse domingo, 4 dias antes do domingo seguinte).
     /// Índices além do calendário (temporada encerrada) seguem uma semana após o último dia de jogo.
     static func day(season: Int, matchDay index: Int) -> Date {
         let slots = FootballSeason.calendar
@@ -38,6 +39,8 @@ enum FootballCalendarClock {
         let start = seasonStart(season: season)
         guard let last = slots.last else { return start }
         let slot = slots.indices.contains(index) ? slots[index] : last
+        // A copa tem o mesmo `week` da rodada seguinte: (week - 4) * 7 cai no domingo dessa rodada,
+        // e recuar 4 dias dá a quarta logo após o domingo da rodada anterior.
         var offset = (slot.week - 4) * 7
         if slot.isMidweek { offset -= 4 }
         if index >= slots.count { offset += 7 * (index - slots.count + 1) }

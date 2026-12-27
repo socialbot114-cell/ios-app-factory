@@ -31,6 +31,7 @@ CAPTURES["manager-futebol"] += ["budget-planning", "fantasy-result", "fantasy-le
                                 "offseason-recap", "offseason-contracts", "offseason-review", "offseason-pack", "offseason-holiday",
                                 "offseason-sponsor", "offseason-preseason", "offseason-kickoff"]
 CAPTURES["manager-futebol"] += ["academy", "store", "unlock"]
+CAPTURES["manager-futebol"] += ["notes", "clock", "control-center", "home-folder", "folder-open"]
 CAPTURES["manager-futebol"] += ["first-run-home", "first-run-manager", "first-run-tactics", "first-run-match",
                                 "first-run-live", "first-run-recap", "attention-bank", "attention-academy"]
 
@@ -137,7 +138,9 @@ def capture_device(udid: str, device_name: str, family: str, app: dict, app_path
     run("xcrun", "simctl", "bootstatus", udid, "-b")
     run("xcrun", "simctl", "status_bar", udid, "override", "--time", "9:41", "--batteryState", "charged",
         "--batteryLevel", "100", "--wifiMode", "active", "--wifiBars", "3", "--cellularMode", "active", "--cellularBars", "4", check=False)
-    run("xcrun", "simctl", "ui", udid, "appearance", "light", check=False)
+    # Padrão claro; CAPTURE_APPEARANCE=dark captura o tema escuro (usado só quando pedido no workflow).
+    appearance = os.environ.get("CAPTURE_APPEARANCE", "light")
+    run("xcrun", "simctl", "ui", udid, "appearance", appearance if appearance in ("light", "dark") else "light", check=False)
     records = []
     seen_hashes = set()
     for screen in CAPTURES[app["slug"]]:

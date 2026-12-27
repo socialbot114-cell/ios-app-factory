@@ -65,9 +65,10 @@ struct FootballOnboardingView: View {
              body: "Você pode mudar isso depois em Ajustes.", rows: []),
     ]
 
-    init(career: Binding<FootballCareer>, startPage: Int = 0, replay: Bool = false, onFinish: @escaping () -> Void) {
+    /// Sem `startPage`, reabre na página salva: o app pode ter fechado no meio da introdução. A reexibição (`replay`) começa na história.
+    init(career: Binding<FootballCareer>, startPage: Int? = nil, replay: Bool = false, onFinish: @escaping () -> Void) {
         _career = career
-        _page = State(initialValue: min(max(0, startPage), 4))
+        _page = State(initialValue: startPage.map(FootballOnboardingMemory.clamp) ?? (replay ? 0 : FootballOnboardingMemory.savedPage(in: .standard)))
         self.onFinish = onFinish
         self.replay = replay
     }
@@ -75,10 +76,18 @@ struct FootballOnboardingView: View {
     /// Última página mostrada. Na reexibição, a da história; a escolha de desafio não volta, porque grava direto na carreira.
     private var lastPage: Int { replay ? pages.count - 2 : pages.count - 1 }
     private var isLast: Bool { page == lastPage }
+    /// Reabrir pelos Ajustes com carreira em andamento não escolhe um clube: só volta ao jogo.
+    private var finishTitle: String { career.selectedClubID == nil ? "Escolher meu clube" : "Voltar ao jogo" }
 
     var body: some View {
         VStack(spacing: 0) {
                 HStack {
+                    if page > 0 {
+                        Button("Voltar") { withAnimation(.easeInOut(duration: 0.35)) { page -= 1 } }
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white.opacity(0.75))
+                            .accessibilityIdentifier("onboarding-back")
+                    }
                     Spacer()
                     if !isLast {
                         Button("Pular") { page = lastPage }
@@ -97,9 +106,14 @@ struct FootballOnboardingView: View {
                 .tabViewStyle(.page(indexDisplayMode: .never))
                 dots
                 Button {
-                    if isLast { onFinish() } else { withAnimation(.easeInOut(duration: 0.35)) { page += 1 } }
+                    if isLast {
+                        remember(0)
+                        onFinish()
+                    } else {
+                        withAnimation(.easeInOut(duration: 0.35)) { page += 1 }
+                    }
                 } label: {
-                    Label(isLast ? (replay ? "Fechar" : "Escolher meu clube") : "Continuar", systemImage: isLast ? (replay ? "checkmark" : "flag.checkered") : "arrow.right")
+                    Label(isLast ? (replay ? "Fechar" : finishTitle) : "Continuar", systemImage: isLast ? (replay ? "checkmark" : "flag.checkered") : "arrow.right")
                 }
                 .buttonStyle(FactoryPrimaryButtonStyle())
                 .padding(.horizontal, 22)
@@ -110,15 +124,22 @@ struct FootballOnboardingView: View {
         }
         .background { FootballBackdrop(drift: drift, imageOpacity: 0.5, zoom: 1.14, topShade: 0.35, glow: 0.18) }
         .preferredColorScheme(.dark)
-        .sensoryFeedback(.selection, trigger: page)
+        .footballHaptic(.selection, trigger: page)
         .onAppear {
             shown.insert(page)
             if !reduceMotion { drift = true }
         }
         .onChange(of: page) { _, newPage in
             shown.insert(newPage)
+            remember(newPage)
         }
         .accessibilityIdentifier("onboarding")
+    }
+
+    /// Guarda a página atual para reabrir nela. Capturas e UI tests não gravam nada.
+    private func remember(_ value: Int) {
+        guard !FactoryCapture.isUITesting, FactoryCapture.screen == nil else { return }
+        FootballOnboardingMemory.save(value, in: .standard)
     }
 
     private var dots: some View {
@@ -139,7 +160,8 @@ struct FootballOnboardingView: View {
     private func pageView(_ index: Int) -> some View {
         let content = pages[index]
         let visible = shown.contains(index)
-        return ScrollView {
+        // O conteúdo ocupa pelo menos a altura da tela: páginas curtas ficam centralizadas e a da dificuldade ainda rola.
+        return GeometryReader { proxy in ScrollView {
             VStack(spacing: 18) {
                 Spacer(minLength: 24)
                 Image(systemName: content.symbol)
@@ -184,13 +206,15 @@ struct FootballOnboardingView: View {
                     }
                     if index == pages.count - 1 { difficultyPicker(visible: visible) }
                 }
-                Spacer(minLength: 12)
+                Spacer(minLength: 24)
             }
             .padding(.horizontal, 24)
             .frame(maxWidth: 520)
+            .frame(minHeight: proxy.size.height)
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
+        }
     }
 
     private func difficultyPicker(visible: Bool) -> some View {
@@ -198,12 +222,16 @@ struct FootballOnboardingView: View {
             ForEach(Array(Difficulty.allCases.enumerated()), id: \.element.id) { offset, level in
                 let selected = career.difficulty == level
                 Button {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) { career.difficulty = level }
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
+                        // Carreira já começada (rever pelos Ajustes): a troca respeita o desafio e entra no histórico.
+                        if career.selectedClubID == nil { career.difficulty = level } else { career.changeDifficulty(to: level) }
+                    }
                 } label: {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(level.title).font(.headline)
                             Text(level.summary).font(.caption).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.leading)
+                            Text(level.whatChanges).font(.caption2.weight(.semibold)).foregroundStyle(FootballTheme.gold).multilineTextAlignment(.leading)
                         }
                         Spacer(minLength: 0)
                         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
@@ -221,11 +249,15 @@ struct FootballOnboardingView: View {
                     .scaleEffect(selected ? 1.02 : 1)
                 }
                 .buttonStyle(.plain)
+                .disabled(career.selectedClubID != nil && !career.canChangeDifficulty)
                 .opacity(visible ? 1 : 0)
                 .offset(y: visible ? 0 : 16)
                 .animation(.spring(response: 0.5, dampingFraction: 0.8).delay(0.3 + Double(offset) * 0.12), value: visible)
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .accessibilityIdentifier("onboarding-difficulty-\(level.rawValue)")
+            }
+            if let reason = career.difficultyLockReason {
+                Text(reason).font(.caption).foregroundStyle(.white.opacity(0.75)).multilineTextAlignment(.center)
             }
         }
     }

@@ -26,7 +26,7 @@ struct FootballFacilitiesView: View {
                             Label("Melhorar · \(FootballFormat.money(cost)) · \(career.upgradeDuration(for: kind)) jogos", systemImage: "arrow.up.circle.fill")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(FootballSecondaryButtonStyle())
                         .accessibilityIdentifier("upgrade-\(kind.rawValue)")
                     } else {
                         Label("Nível máximo", systemImage: "checkmark.seal.fill").font(.caption).foregroundStyle(.green)
@@ -42,6 +42,9 @@ struct FootballFacilitiesView: View {
                 .pickerStyle(.segmented)
                 Text("Ingresso caro rende mais por torcedor e enche menos o estádio. Sócios: \(career.members.formatted(.number.locale(Locale(identifier: "pt_BR")))).")
                     .font(.caption).foregroundStyle(.secondary)
+                if let note = career.nextHomeTicketNote {
+                    Text(note).font(.caption).foregroundStyle(.secondary)
+                }
             }
         }
         .factoryPage()

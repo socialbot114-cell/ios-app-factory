@@ -29,7 +29,7 @@ struct PhoneSpotlight: View {
         term.count >= 2 ? FootballTableView.LeagueSection.allCases.filter { matches("Liga \($0.rawValue)") } : []
     }
 
-    private var apps: [PhoneApp] { term.isEmpty ? [] : PhoneApp.allCases.filter { matches($0.title) } }
+    private var apps: [PhoneApp] { term.isEmpty ? [] : PhoneApp.visibleCases.filter { matches($0.title) } }
 
     private var players: [FootballPlayer] {
         guard term.count >= 2 else { return [] }

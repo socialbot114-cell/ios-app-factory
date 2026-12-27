@@ -81,20 +81,21 @@ struct FootballLivePitchView: View {
         if FactoryCapture.screen.map({ FootballHome.liveMatchCaptures.contains($0) }) == true, !engine.isWarmed, sim.minute > 0 { engine.warmUpForCapture(input: input) }
         let eventCount = sim.events.count
         let busy = engine.isBusy(eventCount: eventCount, phase: inShootout ? .live : phase)
-        let rates: [Int: Double] = [1: 1.0, 2: 1.5, 4: 2.2]
-        let rate = running ? (rates[speed] ?? 1.0) : 1.0
+        // O multiplicador é o real: a 4× o campo corre 4 vezes mais e o relógio da partida acompanha (ver `FootballPitchPacing`).
+        let rate = running ? Double(max(1, speed)) : 1.0
         let crowd = min(1, max(0.35, 0.40 + Double(career.clubHype) / 160))
         let kits = Kits(home: homeKit, away: awayKit, homeKeeper: homeKeeperKit, awayKeeper: awayKeeperKit)
         let stageEngine = self.engine
         let reduceMotion = systemReduceMotion || career.world.phone.preferences.reduceMotion
         let celebrating = stageEngine.celebratingHome
+        let weather = career.fixtures.first(where: { $0.id == sim.fixtureID }).map { career.weather(for: $0) } ?? MatchWeather.clear
 
         return VStack(spacing: 6) {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: FactoryCapture.screen != nil || reduceMotion || !(running || busy))) { timeline in
                 let time = timeline.date.timeIntervalSinceReferenceDate
                 Canvas { context, size in
                     stageEngine.advance(now: time, speed: rate, input: input)
-                    draw(&context, size: size, engine: stageEngine, kits: kits, crowd: crowd, time: time)
+                    draw(&context, size: size, engine: stageEngine, kits: kits, crowd: crowd, time: time, weather: weather)
                 }
             }
             .frame(height: height)
@@ -176,7 +177,7 @@ struct FootballLivePitchView: View {
 
     // MARK: - Desenho
 
-    private func draw(_ context: inout GraphicsContext, size: CGSize, engine: PitchEngine, kits: Kits, crowd: Double, time: Double) {
+    private func draw(_ context: inout GraphicsContext, size: CGSize, engine: PitchEngine, kits: Kits, crowd: Double, time: Double, weather: MatchWeather) {
         let stage = Stage(size: size)
         // Câmera: aproxima nos lances e acompanha a bola, sem mostrar além das bordas da cena.
         let zoom = CGFloat(engine.cameraZoom)
@@ -192,8 +193,67 @@ struct FootballLivePitchView: View {
         }
         drawSurroundings(&context, stage: stage, kits: kits, crowd: crowd, time: time, celebrating: engine.celebratingHome)
         drawPitch(&context, stage: stage)
+        drawOffside(&context, stage: stage, engine: engine, time: time)
         drawActors(&context, stage: stage, engine: engine, kits: kits, time: time)
         drawLighting(&context, stage: stage)
+        context.transform = .identity
+        drawWeather(&context, size: size, weather: weather, time: time)
+        drawRestartLabel(&context, engine: engine, kits: kits)
+    }
+
+    /// Impedimento: linha tracejada na altura do penúltimo defensor e a bandeira do assistente erguida na lateral.
+    private func drawOffside(_ context: inout GraphicsContext, stage: Stage, engine: PitchEngine, time: Double) {
+        guard let x = engine.offsideMark else { return }
+        let top = stage.point(PitchVector(x, 0))
+        let bottom = stage.point(PitchVector(x, PitchEngine.width))
+        var line = Path()
+        line.move(to: top)
+        line.addLine(to: bottom)
+        context.stroke(line, with: .color(Color(red: 1, green: 0.85, blue: 0.2).opacity(0.85)), style: StrokeStyle(lineWidth: 1.4, dash: [5, 4]))
+        // Assistente na lateral de cima, com a bandeira para o alto e balançando de leve.
+        let sway = CGFloat(sin(time * 7)) * 1.2
+        let base = CGPoint(x: top.x, y: top.y - 3)
+        context.fill(Path(ellipseIn: CGRect(x: base.x - 3, y: base.y - 3, width: 6, height: 6)), with: .color(.black.opacity(0.85)))
+        var pole = Path()
+        pole.move(to: base)
+        pole.addLine(to: CGPoint(x: base.x + sway, y: base.y - 15))
+        context.stroke(pole, with: .color(.white), lineWidth: 1.2)
+        var flag = Path()
+        flag.move(to: CGPoint(x: base.x + sway, y: base.y - 15))
+        flag.addLine(to: CGPoint(x: base.x + sway + 8, y: base.y - 12))
+        flag.addLine(to: CGPoint(x: base.x + sway, y: base.y - 8))
+        flag.closeSubpath()
+        context.fill(flag, with: .color(Color(red: 1, green: 0.85, blue: 0.2)))
+    }
+
+    /// Nome da jogada parada ("Lateral", "Escanteio"…) com a cor do time que cobra.
+    private func drawRestartLabel(_ context: inout GraphicsContext, engine: PitchEngine, kits: Kits) {
+        guard let label = engine.restartLabel else { return }
+        let color = engine.restartLabelHome ? kits.home.shirt : kits.away.shirt
+        let width = CGFloat(label.count) * 6.6 + 26
+        let rect = CGRect(x: 10, y: 10, width: width, height: 20)
+        context.fill(Path(roundedRect: rect, cornerRadius: 10), with: .color(.black.opacity(0.72)))
+        context.fill(Path(ellipseIn: CGRect(x: rect.minX + 7, y: rect.midY - 4, width: 8, height: 8)), with: .color(color))
+        context.stroke(Path(ellipseIn: CGRect(x: rect.minX + 7, y: rect.midY - 4, width: 8, height: 8)), with: .color(.white.opacity(0.85)), lineWidth: 0.8)
+        context.draw(Text(label).font(.system(size: 10, weight: .bold)).foregroundColor(.white), at: CGPoint(x: rect.minX + 20 + (rect.width - 26) / 2, y: rect.midY))
+    }
+
+    /// Céu fechado e chuva por cima da cena, sem seguir a câmera. Só apresentação: o clima não muda o jogo.
+    private func drawWeather(_ context: inout GraphicsContext, size: CGSize, weather: MatchWeather, time: Double) {
+        guard weather != .clear else { return }
+        context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.black.opacity(weather == .rain ? 0.16 : 0.07)))
+        guard weather == .rain else { return }
+        var streaks = Path()
+        for index in 0..<46 {
+            let fraction = abs((sin(Double(index) * 12.9898) * 43_758.5453).truncatingRemainder(dividingBy: 1))
+            let x = CGFloat(fraction) * size.width
+            let speed = 260.0 + Double(index % 5) * 40
+            let travel = (time * speed + Double(index) * 37).truncatingRemainder(dividingBy: Double(size.height) + 40)
+            let y = CGFloat(travel) - 20
+            streaks.move(to: CGPoint(x: x, y: y))
+            streaks.addLine(to: CGPoint(x: x - 3, y: y + 10))
+        }
+        context.stroke(streaks, with: .color(.white.opacity(0.35)), lineWidth: 1)
     }
 
     private func drawSurroundings(_ context: inout GraphicsContext, stage: Stage, kits: Kits, crowd: Double, time: Double, celebrating: Bool?) {
@@ -285,13 +345,25 @@ struct FootballLivePitchView: View {
         let palette: [Color] = [Color(red: 0.95, green: 0.78, blue: 0.10), Color(red: 0.85, green: 0.15, blue: 0.20),
                                 Color(red: 0.10, green: 0.50, blue: 0.90), Color(red: 0.95, green: 0.95, blue: 0.95)]
         let segment: CGFloat = 38
+        // Com patrocinadores contratados, cada trecho da placa tem a cor de uma marca; sem eles, a paleta de sempre.
+        let brandColors: [Color] = career.visibleSponsors.map {
+            Color(hue: Double(FootballCareer.brandHue(of: $0.name)) / 360, saturation: 0.78, brightness: 0.92)
+        }
+        let brandNames = career.visibleSponsors.map(\.name)
         for (y, reverse) in [(pitch.minY - 8, false), (pitch.maxY + 3, true)] {
             var x = -segment + CGFloat((time * 18).truncatingRemainder(dividingBy: Double(segment * 4))) * (reverse ? -1 : 1)
             var index = 0
             while x < stage.size.width + segment {
                 let rect = CGRect(x: x, y: y, width: segment - 2, height: 5)
-                context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(palette[abs(index) % palette.count].opacity(0.9)))
-                context.fill(Path(CGRect(x: rect.minX + 6, y: rect.midY - 0.8, width: segment - 14, height: 1.6)), with: .color(.black.opacity(0.35)))
+                let fill = brandColors.isEmpty ? palette[abs(index) % palette.count] : brandColors[abs(index) % brandColors.count]
+                context.fill(Path(roundedRect: rect, cornerRadius: 1), with: .color(fill.opacity(0.9)))
+                if brandNames.isEmpty {
+                    context.fill(Path(CGRect(x: rect.minX + 6, y: rect.midY - 0.8, width: segment - 14, height: 1.6)), with: .color(.black.opacity(0.35)))
+                } else {
+                    // O nome da marca, miúdo como numa placa de LED vista de longe.
+                    let name = brandNames[abs(index) % brandNames.count].uppercased()
+                    context.draw(Text(name).font(.system(size: 4.5, weight: .heavy)).foregroundColor(.white), at: CGPoint(x: rect.midX, y: rect.midY))
+                }
                 x += segment
                 index += 1
             }
@@ -435,7 +507,8 @@ struct FootballLivePitchView: View {
             let kit = body.keeper ? (body.home ? kits.homeKeeper : kits.awayKeeper) : (body.home ? kits.home : kits.away)
             let diving = time < body.diveUntil ? body.diveSide : 0
             drawSprite(&context, at: point, height: spriteHeight, kit: kit, facing: body.facing, stride: body.stride, dive: diving,
-                       skin: skins[abs(body.id) % skins.count], hair: hair[abs(body.id / 4) % hair.count], ring: engine.carrierID == body.id)
+                       skin: skins[abs(body.id) % skins.count], hair: hair[abs(body.id / 4) % hair.count], ring: engine.carrierID == body.id,
+                       armsUp: body.pose == .throwIn)
         }
         // Bola: sombra no chão e a bola levantada pela altura.
         let ground = stage.point(engine.ballPos)
@@ -464,7 +537,7 @@ struct FootballLivePitchView: View {
     }
 
     private func drawSprite(_ context: inout GraphicsContext, at point: CGPoint, height sh: CGFloat, kit: PitchKit,
-                            facing: Double, stride: Double, dive: Double, skin: Color, hair: Color, ring: Bool) {
+                            facing: Double, stride: Double, dive: Double, skin: Color, hair: Color, ring: Bool, armsUp: Bool = false) {
         context.drawLayer { layer in
             layer.translateBy(x: point.x, y: point.y)
             if ring {
@@ -486,9 +559,24 @@ struct FootballLivePitchView: View {
             layer.fill(Path(CGRect(x: sh * 0.04 - swing, y: -sh * 0.06, width: sh * 0.11, height: sh * 0.06)), with: .color(.black.opacity(0.75)))
             // Calção.
             layer.fill(Path(roundedRect: CGRect(x: -sh * 0.18, y: -sh * 0.44, width: sh * 0.36, height: sh * 0.17), cornerRadius: 1.2), with: .color(kit.shorts))
-            // Braços.
-            layer.fill(Path(CGRect(x: -sh * 0.27 - swing * 0.5, y: -sh * 0.72, width: sh * 0.08, height: sh * 0.24)), with: .color(skin))
-            layer.fill(Path(CGRect(x: sh * 0.19 + swing * 0.5, y: -sh * 0.72, width: sh * 0.08, height: sh * 0.24)), with: .color(skin))
+            // Braços (na lateral, esticados acima da cabeça).
+            if armsUp {
+                layer.fill(Path(CGRect(x: -sh * 0.25, y: -sh * 1.06, width: sh * 0.08, height: sh * 0.34)), with: .color(skin))
+                layer.fill(Path(CGRect(x: sh * 0.17, y: -sh * 1.06, width: sh * 0.08, height: sh * 0.34)), with: .color(skin))
+            } else {
+                layer.fill(Path(CGRect(x: -sh * 0.27 - swing * 0.5, y: -sh * 0.72, width: sh * 0.08, height: sh * 0.24)), with: .color(skin))
+                layer.fill(Path(CGRect(x: sh * 0.19 + swing * 0.5, y: -sh * 0.72, width: sh * 0.08, height: sh * 0.24)), with: .color(skin))
+            }
+            // Mangas na cor de detalhe quando o desenho do clube pede.
+            if let sleeve = kit.sleeve {
+                if armsUp {
+                    layer.fill(Path(CGRect(x: -sh * 0.25, y: -sh * 0.86, width: sh * 0.08, height: sh * 0.14)), with: .color(sleeve))
+                    layer.fill(Path(CGRect(x: sh * 0.17, y: -sh * 0.86, width: sh * 0.08, height: sh * 0.14)), with: .color(sleeve))
+                } else {
+                    layer.fill(Path(CGRect(x: -sh * 0.27 - swing * 0.5, y: -sh * 0.72, width: sh * 0.08, height: sh * 0.10)), with: .color(sleeve))
+                    layer.fill(Path(CGRect(x: sh * 0.19 + swing * 0.5, y: -sh * 0.72, width: sh * 0.08, height: sh * 0.10)), with: .color(sleeve))
+                }
+            }
             // Camisa com o padrão do clube.
             let shirt = Path(roundedRect: CGRect(x: -sh * 0.20, y: -sh * 0.76, width: sh * 0.40, height: sh * 0.35), cornerRadius: 2)
             layer.drawLayer { inner in
@@ -508,6 +596,32 @@ struct FootballLivePitchView: View {
                     }
                 case .halves:
                     inner.fill(Path(CGRect(x: box.midX, y: box.minY, width: box.width / 2, height: box.height)), with: .color(kit.trim))
+                case .pinstripes:
+                    for index in 0..<7 {
+                        inner.fill(Path(CGRect(x: box.minX + box.width * (0.08 + 0.14 * CGFloat(index)), y: box.minY, width: max(0.6, box.width * 0.045), height: box.height)), with: .color(kit.trim))
+                    }
+                case .chevron:
+                    var chevron = Path()
+                    chevron.move(to: CGPoint(x: box.minX, y: box.minY + box.height * 0.18))
+                    chevron.addLine(to: CGPoint(x: box.midX, y: box.minY + box.height * 0.52))
+                    chevron.addLine(to: CGPoint(x: box.maxX, y: box.minY + box.height * 0.18))
+                    chevron.addLine(to: CGPoint(x: box.maxX, y: box.minY + box.height * 0.40))
+                    chevron.addLine(to: CGPoint(x: box.midX, y: box.minY + box.height * 0.74))
+                    chevron.addLine(to: CGPoint(x: box.minX, y: box.minY + box.height * 0.40))
+                    chevron.closeSubpath()
+                    inner.fill(chevron, with: .color(kit.trim))
+                case .checks:
+                    for row in 0..<3 {
+                        for column in 0..<3 where (row + column) % 2 == 0 {
+                            inner.fill(Path(CGRect(x: box.minX + box.width * CGFloat(column) / 3, y: box.minY + box.height * CGFloat(row) / 3,
+                                                   width: box.width / 3, height: box.height / 3)), with: .color(kit.trim))
+                        }
+                    }
+                case .centerBand:
+                    inner.fill(Path(CGRect(x: box.minX + box.width * 0.36, y: box.minY, width: box.width * 0.28, height: box.height)), with: .color(kit.trim))
+                case .quarters:
+                    inner.fill(Path(CGRect(x: box.minX, y: box.minY, width: box.width / 2, height: box.height / 2)), with: .color(kit.trim))
+                    inner.fill(Path(CGRect(x: box.midX, y: box.midY, width: box.width / 2, height: box.height / 2)), with: .color(kit.trim))
                 case .sash:
                     var sash = Path()
                     sash.move(to: CGPoint(x: box.minX, y: box.minY + box.height * 0.1))

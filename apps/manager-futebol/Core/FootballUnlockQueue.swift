@@ -33,6 +33,20 @@ enum FootballUnlockQueue {
     }
 }
 
+/// Próximo desbloqueio e o que falta para ele. Só leitura: nada disso entra na fila.
+struct UpcomingUnlock: Equatable {
+    let title: String
+    let current: Int
+    let target: Int
+
+    var remaining: Int { target - current }
+    var fraction: Double { Double(current) / Double(target) }
+    /// Ex.: "Faltam 2 para Muralha" ou "Falta 1 para Embalo".
+    var missingText: String {
+        remaining == 1 ? "Falta 1 para \(title)" : "Faltam \(remaining) para \(title)"
+    }
+}
+
 extension FootballCareer {
     /// Registra um desbloqueio para a faixa do celular; a regra que o concedeu não muda.
     mutating func enqueueUnlock(_ notice: UnlockNotice) {
@@ -53,5 +67,24 @@ extension FootballCareer {
     mutating func finishUnlock(id: String) {
         guard unlockQueue.first?.id == id else { return }
         unlockQueue = FootballUnlockQueue.dequeue(unlockQueue)
+    }
+
+    /// A conquista ou meta ativa mais perto de completar, com o que falta. Só lê: `unlockQueue` não muda.
+    /// Empate de fração fica com a primeira da lista (conquistas antes das metas).
+    var nextUnlock: UpcomingUnlock? {
+        let achievements = closestAchievements(limit: 1).map {
+            UpcomingUnlock(title: $0.achievement.title, current: $0.current, target: $0.target)
+        }
+        let quests = world.quests.active.filter { !$0.completed }.compactMap { quest -> UpcomingUnlock? in
+            let current = progress(of: quest)
+            guard current > 0, current < quest.target else { return nil }
+            return UpcomingUnlock(title: quest.title, current: current, target: quest.target)
+        }
+        var best: UpcomingUnlock?
+        for candidate in achievements + quests {
+            if let current = best, candidate.fraction <= current.fraction { continue }
+            best = candidate
+        }
+        return best
     }
 }

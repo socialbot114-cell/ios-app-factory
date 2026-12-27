@@ -1,0 +1,22 @@
+{
+  "_leia": "Campos com null ou vazio sao PENDENTES: o script se recusa a gravar enquanto faltarem. Nada aqui foi gravado no App Store Connect.",
+  "name": "Seja o Técnico",
+  "subtitle": "Comande seu clube de futebol",
+  "keywords": "manager,futebol,treinador,técnico,gestão,campeonato,transferências,tática,simulador,clube,carreira",
+  "promotionalText": "Escolha um clube, monte o time e decida cada rodada pelo celular do técnico. Tática, mercado, base, patrocínio e jogo ao vivo no campo.",
+  "description": "Você é o técnico. A diretoria cobra resultado, a torcida pressiona e cada rodada muda a história do clube.\n\nEm Seja o Técnico, tudo acontece no FutOS, o celular do treinador: um app para cada parte da sua vida no futebol. O calendário só anda quando você decide.\n\nO QUE VOCÊ FAZ\n• Escolhe a proposta de um clube e fecha o contrato com a diretoria.\n• Define escalação, formação, estilo de jogo e treinos. O auxiliar sugere ajustes e avisa quem está cansado.\n• Joga a partida ao vivo no campo: pausa, substitui, muda a tática e fala com o time no intervalo. Ou simula quando preferir.\n• Negocia contratos, empréstimos e compras no mercado, com parcelas, salário e cláusulas.\n• Cuida da base: revela jovens, renova as peneiras e promove quem merece.\n• Acompanha a tabela, a copa, a artilharia e os placares dos outros jogos enquanto a sua bola rola.\n• Administra o caixa, os patrocinadores, a loja do clube, o preço do ingresso e as obras do estádio.\n• Atende a imprensa, a família, a comissão técnica e os jogadores, e vê cada escolha voltar mais tarde.\n\nENTRE AS TEMPORADAS\nQuando o campeonato acaba, o ritmo muda: renovações, férias, pré-temporada, patrocinador e uma lenda nova para jogar o ano com você. Uma etapa por vez, sem pular nenhuma.\n\nOUTROS DETALHES\n• Dificuldade ajustável a qualquer hora.\n• Vários espaços de save para mais de uma carreira.\n• Funciona no iPhone e no iPad, com tema claro e escuro.\n• Palpite+ é um recurso opcional de palpites com fichas fictícias, sem valor real e sem dinheiro de verdade. Nada na carreira exige apostar.\n• Os clubes, estádios e jogadores do campeonato são fictícios.\n\nSem anúncios. Seus dados da carreira ficam no seu aparelho.",
+  "whatsNew": "Novidades da versão 1.1\n• Pausa automática no jogo ao vivo em pênalti, expulsão e lesão do seu time.\n• Sugestão de troca quando um titular está cansado.\n• Sequência de visitas com uma folga: um dia sem abrir não zera tudo.\n• Glossário do jogo em Ajustes.\n• Boas-vindas mais claras: mostram o que cada dificuldade muda, lembram em que página você parou e podem ser revistas quando quiser.\n• Mais clareza nas telas, números que não tremem e ajustes de tempo e descanso entre jogos.",
+  "supportUrl": null,
+  "privacyPolicyUrl": null,
+  "marketingUrl": null,
+  "copyright": null,
+  "review": {
+    "firstName": null,
+    "lastName": null,
+    "phone": null,
+    "email": null,
+    "notes": "Não há login nem conta. Ao abrir, passe pelas boas-vindas (ou toque em Pular), escolha uma dificuldade e toque em \"Escolher meu clube\". Aceite uma das propostas de clube e siga o roteiro da primeira partida (cartão com os passos). \nPalpite+ usa apenas fichas fictícias; não há dinheiro real nem compra no app nesta versão. O app Loja mostra apenas uma prévia sem botão de compra.\nClubes, estádios e jogadores do campeonato são fictícios. As lendas do jogo aparecem com autorização do responsável pelo app."
+  },
+  "ageRating": null,
+  "build": "33"
+}

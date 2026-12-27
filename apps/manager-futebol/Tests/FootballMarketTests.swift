@@ -20,19 +20,20 @@ final class FootballMarketTests: XCTestCase {
     func testTransferWindowsOpenOnlyInPreseasonAndMidseason() throws {
         var career = career()
         XCTAssertEqual(career.transferWindow?.kind, .preseason)
-        XCTAssertEqual(career.transferWindow?.daysLeft, 2)
+        XCTAssertEqual(career.transferWindow?.daysLeft, 3)
         let player = try target(in: career)
         var bid = TransferBid(playerID: player.id, fee: career.askingPrice(for: player), wage: career.joiningAsk(for: player).wage)
         bid.years = 3
         career.matchDayIndex = 5
         XCTAssertNil(career.transferWindow)
-        XCTAssertEqual(career.evaluateBid(bid), .notAllowed("A janela de transferências está fechada."))
+        XCTAssertEqual(career.evaluateBid(bid), .notAllowed(career.windowClosedReason))
+        XCTAssertTrue(career.windowClosedReason.contains("Abre em 3 rodadas"), career.windowClosedReason)
         XCTAssertFalse(career.canSell(playerID: career.clubRoster.last!.id))
         career.matchDayIndex = 10
         XCTAssertEqual(career.transferWindow?.kind, .midseason)
-        career.matchDayIndex = 11
-        XCTAssertTrue(career.transferWindow?.isLastDay ?? false)
         career.matchDayIndex = 12
+        XCTAssertTrue(career.transferWindow?.isLastDay ?? false)
+        career.matchDayIndex = 13
         XCTAssertNil(career.transferWindow)
     }
 
@@ -89,7 +90,9 @@ final class FootballMarketTests: XCTestCase {
         let swap = try XCTUnwrap(career.clubRoster.first { $0.position == .defender && career.canRelease(playerID: $0.id) && !career.startingXI.contains($0.id) })
         let cash = career.transferBudget
         var bid = TransferBid(playerID: player.id, fee: ask, installments: 3, swapPlayerID: swap.id, goalBonus: 600_000, wage: wage)
-        bid.fee = max(0, ask - Int(Double(swap.marketValue) * 0.9) - 300_000)
+        // Parcelar em 3 vezes custa 6% a mais; o bônus de gols de um meia vale só uma parte do valor.
+        let adjusted = career.installmentAdjustedAsk(ask, installments: 3)
+        bid.fee = max(0, adjusted - Int(Double(swap.marketValue) * 0.9) - career.goalBonusCredit(600_000, for: player))
         let response = career.evaluateBid(bid)
         XCTAssertEqual(response, .accepted, "\(response)")
         XCTAssertEqual(career.submitBid(bid), .accepted)
@@ -241,7 +244,7 @@ final class FootballMarketTests: XCTestCase {
 
     func testMarketEventsRunAtWindowEdgesAndLastDayAnnounced() throws {
         var career = career()
-        career.matchDayIndex = 1
+        career.matchDayIndex = TransferWindow.preseason.end
         career.marketCalendarEvents()
         XCTAssertTrue(career.inbox.contains { $0.title == "Último dia da janela" })
         XCTAssertFalse(career.transferLog.isEmpty)
@@ -373,7 +376,8 @@ final class FootballMarketTests: XCTestCase {
     func testMarketStateSurvivesSaveAndOldSavesLoad() throws {
         var career = career()
         let player = try target(in: career)
-        XCTAssertEqual(career.submitBid(TransferBid(playerID: player.id, fee: career.askingPrice(for: player), installments: 2, wage: career.joiningAsk(for: player).wage)), .accepted)
+        let installmentFee = career.installmentAdjustedAsk(career.askingPrice(for: player), installments: 2)
+        XCTAssertEqual(career.submitBid(TransferBid(playerID: player.id, fee: installmentFee, installments: 2, wage: career.joiningAsk(for: player).wage)), .accepted)
         career.startScoutMission(region: nil, position: nil, maxAge: 30, maxValue: 3_000_000)
         career.toggleWatch(playerID: player.id)
         career.observe(career.marketPlayers[0].id, gain: 10)

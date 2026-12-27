@@ -107,6 +107,7 @@ extension FootballCareer {
             addInbox(.news, title: "Prêmios da temporada \(season)", body: "Craque do campeonato: \(best.name). Artilheiro: \(awards.topScorer?.name ?? "—") (\(awards.topScorerGoals) gols). Técnico do ano: \(awards.coachOfTheYearClubID.map { FootballSeason.teamName($0) } ?? "—").")
         }
 
+        renewAcademyActionsForSeasonEnd()
         season += 1
         matchDayIndex = 0
         lastTrainingReport = nil
@@ -136,6 +137,8 @@ extension FootballCareer {
         refillFreeAgents(using: &marketRandom)
         runAIMarket(using: &marketRandom, intensity: 4)
         prepareNewSeasonClub(using: &marketRandom)
+        // A base e as renovações acabaram de somar à folha: o teto da nova temporada precisa acompanhar.
+        ensureWageHeadroom()
         if !FootballSeason.canFill(roster: clubRoster, formation: formation) { formation = .fourFourTwo }
         startingXI = FootballSeason.bestLineup(roster: clubRoster, formation: formation)
         scheduleSeason()

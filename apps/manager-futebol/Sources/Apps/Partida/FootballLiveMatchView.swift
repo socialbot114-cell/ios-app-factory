@@ -42,6 +42,12 @@ struct FootballLiveMatchView: View {
         return LiveViewMode(rawValue: viewModeRaw) ?? .narration
     }
     @State private var impactPreview: MatchImpact?
+    /// Aviso curto de gol em outro jogo que mexe perto de você na tabela.
+    @State private var goalNotice: LiveGoalNotice?
+    @State private var noticeMinute = 0
+    @State private var noticeTask: Task<Void, Never>?
+    /// Motivo da última pausa automática (pênalti, expulsão ou lesão do seu time). Some quando o relógio volta ou o jogo avança.
+    @State private var autoPauseNote: LiveStopReason?
 
     /// O que o relógio faz quando sai gol, pênalti ou lesão.
     enum KeyMomentMode: String, CaseIterable, Identifiable {
@@ -70,7 +76,8 @@ struct FootballLiveMatchView: View {
 
     private var userTeamID: Int? { career.selectedClubID }
 
-    var body: some View {
+    /// A pilha da partida e as vibrações; as reações ao relógio ficam em `body`, para o compilador não engasgar com a cadeia inteira.
+    private var matchStack: some View {
         NavigationStack {
             ScrollView {
                 if let live {
@@ -122,6 +129,7 @@ struct FootballLiveMatchView: View {
                 }
             }
             .background(FactoryColor.canvas.ignoresSafeArea())
+            .overlay(alignment: .top) { goalNoticeBanner }
             .navigationTitle(live.flatMap { title(for: $0) } ?? "Partida")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -136,21 +144,68 @@ struct FootballLiveMatchView: View {
                 }
             }
         }
-        .sensoryFeedback(.impact(weight: .heavy), trigger: live?.homeGoals ?? 0)
-        .sensoryFeedback(.selection, trigger: quickFeedback)
-        .sensoryFeedback(.warning, trigger: live?.sim.events.filter { $0.kind == .redCard }.count ?? 0)
-        .sensoryFeedback(.success, trigger: winAtFullTime)
-        .sheet(isPresented: $showSubstitutions) {
-            FootballSubstitutionSheet(career: $career, outgoingID: nil)
-        }
-        .onAppear {
-            start()
-            if career.firstCareerGuideStep == .liveMatch,
-               !staticPreview || FactoryCapture.screen == "first-run-live" {
-                withAnimation { showsFirstRunToast = true }
+        .footballHaptic(.impact(weight: .heavy), trigger: live?.homeGoals ?? 0)
+        .footballHaptic(.selection, trigger: quickFeedback)
+        .footballHaptic(.warning, trigger: live?.sim.events.filter { $0.kind == .redCard }.count ?? 0)
+        .footballHaptic(.success, trigger: winAtFullTime)
+        .footballHaptic(.impact(weight: .light), trigger: goalNotice?.id)
+    }
+
+    var body: some View {
+        sheetsAndLifecycle
+    }
+
+    private var soundWatchers: some View {
+        matchStack
+            .onChange(of: live?.sim.minute ?? 0) { _, minute in
+                showGoalNotices(upTo: minute)
+                if minute == 45 { playSound(.whistle) }
             }
+            .onChange(of: live?.sim.events.count ?? 0) { old, new in
+                if new > old, let event = live?.sim.events.last { playEventSound(event) }
+            }
+            .onChange(of: totalGoals) { old, new in
+                if new > old { playSound(.goal) }
+            }
+            .onChange(of: matchFinished) { _, finished in
+                if finished {
+                    FootballSounds.stopAmbience()
+                    playSound(.whistleFinal)
+                }
+            }
+            .onChange(of: running) { _, isRunning in
+                if isRunning, (live?.sim.minute ?? 0) <= 1 { playSound(.kickoff) }
+                updateAmbience(running: isRunning)
+            }
+    }
+
+    private var sheetsAndLifecycle: some View {
+        soundWatchers
+            .sheet(isPresented: $showSubstitutions) {
+                FootballSubstitutionSheet(career: $career, outgoingID: nil)
+            }
+            .onAppear(perform: onAppearStart)
+            .onDisappear {
+                tickTask?.cancel()
+                FootballSounds.stopAmbience()
+            }
+    }
+
+    private var totalGoals: Int {
+        (live?.homeGoals ?? 0) + (live?.awayGoals ?? 0)
+    }
+
+    private var matchFinished: Bool {
+        live?.sim.finished ?? false
+    }
+
+    private func onAppearStart() {
+        start()
+        let atLiveStep: Bool = career.firstCareerGuideStep == .liveMatch
+        let previewCapture: Bool = FactoryCapture.screen == "first-run-live"
+        if atLiveStep && (!staticPreview || previewCapture) {
+            withAnimation { showsFirstRunToast = true }
         }
-        .onDisappear { tickTask?.cancel() }
     }
 
     private func title(for live: LiveMatchState) -> String? {
@@ -235,34 +290,49 @@ struct FootballLiveMatchView: View {
                     .frame(maxWidth: 150)
                     .accessibilityIdentifier("live-speed")
                 }
+                // Abaixo da fileira do relógio: o botão Continuar fica no mesmo lugar. A linha só existe quando a pausa foi automática.
+                if let autoPauseNote {
+                    Label(autoPauseNote.label, systemImage: "pause.circle")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("live-auto-pause-note")
+                }
                 HStack(spacing: 10) {
                     Button { advance(minutes: 5) } label: {
                         Label("+5 min", systemImage: "goforward.5").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(FootballSecondaryButtonStyle())
                     .disabled(staticPreview)
                     Button { showSubstitutions = true } label: {
-                        Label("Trocar (\(live.substitutionsUsed)/\(LiveMatchState.maxSubstitutions))", systemImage: "arrow.left.arrow.right")
+                        Label("Trocar \(live.substitutionsUsed)/\(LiveMatchState.maxSubstitutions)", systemImage: "arrow.left.arrow.right")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(FootballSecondaryButtonStyle())
                     .disabled(staticPreview || live.substitutionsUsed >= LiveMatchState.maxSubstitutions)
                     .accessibilityIdentifier("live-substitutions")
                     Button(action: skipToEnd) {
                         Label("Ao final", systemImage: "forward.end.fill").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(FootballSecondaryButtonStyle())
                     .disabled(staticPreview)
                     .accessibilityIdentifier("live-skip")
                 }
                 .font(.subheadline.weight(.semibold))
-                HStack(spacing: 8) {
-                    Text("Lances-chave").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    Picker("Lances-chave", selection: $keyMoments) {
-                        ForEach(KeyMomentMode.allCases) { Text($0.rawValue).tag($0) }
+                // "Trocar (0/5)" quebrava em duas linhas e ficava maior que os botões vizinhos.
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                // Ajuste raro: um menu pequeno no lugar de uma terceira fileira de controles.
+                HStack {
+                    Menu {
+                        Picker("Lances-chave", selection: $keyMoments) {
+                            ForEach(KeyMomentMode.allCases) { Text($0.rawValue).tag($0) }
+                        }
+                    } label: {
+                        Label("Lances-chave: \(keyMoments.rawValue)", systemImage: "sparkles")
+                            .font(.caption.weight(.semibold))
                     }
-                    .pickerStyle(.segmented)
                     .accessibilityIdentifier("live-key-moments")
+                    Spacer()
                 }
                 if live.sim.minute == 45 && !running {
                     Label("Intervalo: converse com o time abaixo, troque jogadores e ajuste a tática antes do 2º tempo.", systemImage: "person.2.wave.2.fill")
@@ -295,9 +365,42 @@ struct FootballLiveMatchView: View {
                 Label(pitchExpanded ? "Reduzir" : "Ampliar", systemImage: pitchExpanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
                     .font(.caption.weight(.semibold))
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(FootballSecondaryButtonStyle())
             .accessibilityIdentifier("live-pitch-expand")
+            sponsorStrip(live)
         }
+    }
+
+    /// O clima do jogo e quem paga o clube, com o lugar onde a marca aparece: as placas do campo usam estas marcas.
+    @ViewBuilder
+    private func sponsorStrip(_ live: LiveMatchState) -> some View {
+        let sponsors = career.visibleSponsors
+        let weather = career.fixtures.first(where: { $0.id == live.fixtureID }).map { career.weather(for: $0) } ?? MatchWeather.clear
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: weather.symbol).font(.caption2)
+                    Text(weather.title).font(.caption2.weight(.semibold))
+                }
+                .padding(.horizontal, 10).padding(.vertical, 5)
+                .background(Color.primary.opacity(0.07), in: Capsule())
+                .accessibilityIdentifier("live-weather")
+                ForEach(sponsors) { sponsor in
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(Color(hue: Double(FootballCareer.brandHue(of: sponsor.name)) / 360, saturation: 0.78, brightness: 0.92))
+                            .frame(width: 8, height: 8)
+                        Text("\(sponsor.role) · \(sponsor.name)").font(.caption2.weight(.semibold))
+                    }
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Color.primary.opacity(0.07), in: Capsule())
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Clima: \(weather.title)." + (sponsors.isEmpty ? "" : " Patrocinadores: " + sponsors.map { "\($0.role), \($0.name)" }.joined(separator: "; ")))
+        .accessibilityIdentifier("live-sponsors")
     }
 
     /// Texto grande com o lance do momento e os anteriores, como um narrador de rádio.
@@ -361,7 +464,7 @@ struct FootballLiveMatchView: View {
                         } label: {
                             Label(slot.title, systemImage: "square.on.square").font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(FootballSecondaryButtonStyle())
                         .disabled(staticPreview || career.tacticalPlan(slot) == nil)
                         .accessibilityIdentifier("quick-plan-\(slot.rawValue)")
                     }
@@ -381,7 +484,7 @@ struct FootballLiveMatchView: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(FootballSecondaryButtonStyle())
                     .disabled(staticPreview || plan == nil)
                     .accessibilityIdentifier("quick-sub-\(kind.rawValue)")
                 }
@@ -406,8 +509,14 @@ struct FootballLiveMatchView: View {
             return teamID == live.userSide.teamID
         }
         let tier = FootballVictory.tier(VictoryContext(goalsFor: userGoals, goalsAgainst: rivalGoals, cameFromBehind: FootballVictory.wasBehind(scorers: scorers), isClassic: live.sim.isDerby, decidesTitle: career.decidesTitle(fixtureID: live.fixtureID)))
+        let headline = FootballHeadline.make(club: FootballSeason.teamName(live.userSide.teamID),
+                                             opponent: FootballSeason.teamName(live.userIsHome ? live.sim.away.teamID : live.sim.home.teamID),
+                                             userGoals: userGoals, rivalGoals: rivalGoals, isDerby: live.sim.isDerby,
+                                             cameFromBehind: userGoals > rivalGoals && FootballVictory.wasBehind(scorers: scorers),
+                                             isCup: career.fixtures.first(where: { $0.id == live.fixtureID })?.competition.isCup == true,
+                                             seed: live.fixtureID)
         return VStack(alignment: .leading, spacing: 12) {
-            resultBanner(result, penalties: live.sim.needsShootout, margin: userGoals - rivalGoals, tier: tier)
+            resultBanner(result, penalties: live.sim.needsShootout, margin: userGoals - rivalGoals, tier: tier, headline: headline)
             if career.canRevealShootout {
                 Button { career.revealLiveShootout() } label: { Label("Ver os pênaltis", systemImage: "scope").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
@@ -442,7 +551,7 @@ struct FootballLiveMatchView: View {
         return copy.hypeTitle
     }
 
-    private func resultBanner(_ result: FootballResult, penalties: Bool, margin: Int = 0, tier: VictoryTier? = nil) -> some View {
+    private func resultBanner(_ result: FootballResult, penalties: Bool, margin: Int = 0, tier: VictoryTier? = nil, headline: String? = nil) -> some View {
         // Sem tier (chamada antiga), a goleada continua sendo a margem de três gols, como antes.
         let victory = tier ?? (margin >= 3 ? VictoryTier.goleada : .regular)
         let text: String
@@ -464,26 +573,29 @@ struct FootballLiveMatchView: View {
         }
         // Rótulo da faixa (ANI-03): só na vitória grande e na goleada.
         let label: String? = result == .win && victory != .regular ? victory.headline : nil
-        return HStack(spacing: 8) {
+        return HStack(alignment: .top, spacing: 10) {
             Image(systemName: result == .win ? "star.fill" : (result == .draw ? "equal.circle.fill" : "xmark.circle.fill"))
+                .font(.title3)
                 .accessibilityHidden(true)
                 .modifier(FootballIconPulse(active: result == .win, classic: career.world.phone.preferences.rhythmMode == .classic))
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 if let label {
                     Text(label).font(.caption2.weight(.heavy)).opacity(0.85)
                 }
-                Text(text)
+                // A manchete abre o cartão; a frase de sempre vira o apoio.
+                if let headline { Text(headline).font(.title3.weight(.bold)).fixedSize(horizontal: false, vertical: true) }
+                Text(text).font(headline == nil ? .headline : .subheadline).opacity(headline == nil ? 1 : 0.85)
             }
         }
-            .font(.headline)
             .foregroundStyle(.white)
-            .padding(16)
+            .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(tint.gradient)
+                // Mesma ideia da virada de temporada: a cor do resultado escurece até quase preto.
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(LinearGradient(colors: [tint, tint.opacity(0.72), Color.black.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing))
                     .overlay { FootballShineBand(active: result == .win) }
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             }
             .overlay {
                 if result == .win && !staticPreview && !FactoryCapture.isUITesting {
@@ -594,22 +706,105 @@ struct FootballLiveMatchView: View {
 
     @ViewBuilder
     private func othersPanel(_ live: LiveMatchState) -> some View {
-        if !live.others.isEmpty {
-            FactoryPanel(title: "Outros jogos da rodada", systemImage: "list.bullet.rectangle") {
-                ForEach(Array(live.others.enumerated()), id: \.offset) { _, outcome in
-                    if let fixture = career.fixtures.first(where: { $0.id == outcome.fixtureID }) {
-                        let score = live.score(of: outcome, at: live.sim.minute)
-                        HStack(spacing: 8) {
-                            Text(FootballSeason.team(fixture.home)?.shortName ?? "—").font(.caption.weight(.bold)).frame(width: 40, alignment: .trailing)
-                            Text("\(score.home) – \(score.away)").font(.subheadline.weight(.heavy).monospacedDigit()).frame(width: 60)
-                            Text(FootballSeason.team(fixture.away)?.shortName ?? "—").font(.caption.weight(.bold)).frame(width: 40, alignment: .leading)
-                            Spacer()
-                            Text(fixture.competition.isCup ? "Copa" : (fixture.competition.division?.name ?? "")).font(.caption2).foregroundStyle(.secondary)
-                        }
-                        .accessibilityElement(children: .combine)
+        let games = career.liveRoundGames(live)
+        if !games.isEmpty {
+            FactoryPanel(title: live.sim.finished ? "Rodada completa" : "Outros jogos da rodada", systemImage: "list.bullet.rectangle") {
+                if isLeagueMatch(live), let position = career.liveUserTablePosition(live) { positionLine(position) }
+                ForEach(games) { game in
+                    HStack(spacing: 8) {
+                        Image(systemName: "star.fill").font(.caption2).foregroundStyle(FootballTheme.gold)
+                            .opacity(game.isRelevant ? 1 : 0)
+                            .accessibilityHidden(true)
+                        Text(FootballSeason.team(game.homeID)?.shortName ?? "—").font(.caption.weight(.bold)).frame(width: 40, alignment: .trailing)
+                        Text("\(game.homeScore) – \(game.awayScore)").font(.subheadline.weight(.heavy).monospacedDigit()).frame(width: 60)
+                        Text(FootballSeason.team(game.awayID)?.shortName ?? "—").font(.caption.weight(.bold)).frame(width: 40, alignment: .leading)
+                        Spacer()
+                        Text(game.competitionName).font(.caption2).foregroundStyle(.secondary)
                     }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("\(FootballSeason.teamName(game.homeID)) \(game.homeScore) a \(game.awayScore) \(FootballSeason.teamName(game.awayID))" + (game.isRelevant ? ", perto do seu clube na tabela" : ""))
+                }
+                if games.contains(where: \.isRelevant) {
+                    Text("A estrela marca jogos de clubes perto do seu na tabela.").font(.caption2).foregroundStyle(.secondary)
                 }
             }
+            .accessibilityIdentifier("live-others")
+        }
+    }
+
+    /// A posição provisória só faz sentido em rodada de liga.
+    private func isLeagueMatch(_ live: LiveMatchState) -> Bool {
+        career.fixtures.first(where: { $0.id == live.fixtureID })?.competition.division != nil
+    }
+
+    private func positionLine(_ position: LiveTablePosition) -> some View {
+        let change = position.change
+        let trend = change > 0 ? "subiu \(change)" : (change < 0 ? "caiu \(-change)" : "sem mudança")
+        return Label("Tabela agora: \(position.now)º (\(trend) desde o início da rodada)",
+                     systemImage: change > 0 ? "arrow.up.right" : (change < 0 ? "arrow.down.right" : "equal"))
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(change > 0 ? Color.green : (change < 0 ? Color.red : Color.secondary))
+            .accessibilityIdentifier("live-table-position")
+    }
+
+    // MARK: - Aviso de gol em outro jogo
+
+    @ViewBuilder
+    private var goalNoticeBanner: some View {
+        if let notice = goalNotice {
+            HStack(spacing: 10) {
+                Image(systemName: "soccerball").foregroundStyle(FootballTheme.gold)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("GOL EM OUTRO JOGO").font(.caption2.weight(.heavy)).tracking(1).foregroundStyle(.white.opacity(0.75))
+                    Text(notice.text).font(.footnote.weight(.semibold)).foregroundStyle(.white).lineLimit(2)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            .background(Color.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .padding(.horizontal, 16).padding(.top, 6)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("live-other-goal")
+        }
+    }
+
+    /// Efeito do lance recém-narrado: trave, defesa e finalização perdida, escanteio (cobrança) e cartão.
+    private func playEventSound(_ event: MatchEvent) {
+        switch event.kind {
+        case .woodwork: playSound(.post)
+        case .save: playSound(.nearMiss)
+        case .chance where (event.xg ?? 0) >= 0.2: playSound(.nearMiss)
+        case .corner, .penaltyAwarded: playSound(.kick)
+        case .redCard, .yellowCard: playSound(.whistle)
+        default: break
+        }
+    }
+
+    /// Torcida de fundo só com a bola rolando e a opção "Sons" ligada.
+    private func updateAmbience(running isRunning: Bool) {
+        FootballSounds.enabled = career.world.phone.preferences.soundsOn
+        if isRunning, viewMode == .watch { FootballSounds.startAmbience() } else { FootballSounds.stopAmbience() }
+    }
+
+    /// Toca o efeito se a opção "Sons" está ligada e o arquivo existe no app.
+    private func playSound(_ cue: FootballSoundCue) {
+        FootballSounds.enabled = career.world.phone.preferences.soundsOn
+        FootballSounds.play(cue)
+    }
+
+    /// Mostra o gol mais recente de um jogo que importa para a tabela; saltos de relógio mostram só o último.
+    private func showGoalNotices(upTo minute: Int) {
+        guard let live else { return }
+        let previous = noticeMinute
+        noticeMinute = max(noticeMinute, minute)
+        let notices = career.liveGoalNotices(live, after: previous, upTo: minute)
+        guard let latest = notices.last(where: \.isRelevant) else { return }
+        withAnimation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8)) { goalNotice = latest }
+        noticeTask?.cancel()
+        noticeTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 4_500_000_000)
+            if !Task.isCancelled { withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { goalNotice = nil } }
         }
     }
 
@@ -618,6 +813,7 @@ struct FootballLiveMatchView: View {
     private func start() {
         guard !didStart else { return }
         didStart = true
+        noticeMinute = career.liveMatch?.sim.minute ?? 0
         guard career.liveMatch != nil else {
             onClose()
             return
@@ -671,15 +867,43 @@ struct FootballLiveMatchView: View {
         }
     }
 
+    /// Espera o próximo minuto. Vendo o jogo, o relógio anda pelo próprio campo: cada minuto vale `FootballPitchPacing.secondsPerMinute`
+    /// segundos de jogo e as jogadas da súmula seguram o relógio. A 2× e 4× o campo corre mais rápido e os minutos acompanham.
+    /// Com o campo fora da tela (rolou a página) vale o mesmo ritmo em tempo real; narração e testes de interface seguem o ritmo curto de leitura.
+    @MainActor private func waitForNextMinute() async {
+        let fallback = UInt64(FootballPitchPacing.realSecondsPerMinute(speed: speed) * 1_000_000_000)
+        // Narração (sem campo) e testes de interface seguem o ritmo curto de leitura de antes.
+        if FactoryCapture.isUITesting || staticPreview || viewMode != .watch {
+            try? await Task.sleep(nanoseconds: tickNanoseconds)
+            await waitForPitch()
+            return
+        }
+        var idle = 0.0
+        while !Task.isCancelled {
+            let count = career.liveMatch?.sim.events.count ?? 0
+            if pitchEngine.isAnimating {
+                idle = 0
+                if pitchEngine.consumeMinute(seconds: FootballPitchPacing.secondsPerMinute, eventCount: count) { return }
+            } else {
+                idle += 0.05
+                if idle >= 0.4 {
+                    try? await Task.sleep(nanoseconds: fallback)
+                    return
+                }
+            }
+            try? await Task.sleep(nanoseconds: 50_000_000)
+        }
+    }
+
     private func startClock() {
         tickTask?.cancel()
         guard !staticPreview, career.liveMatch?.sim.finished == false else { return }
+        // Retomar o relógio apaga o motivo da pausa anterior.
+        autoPauseNote = nil
         running = true
         tickTask = Task { @MainActor in
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: tickNanoseconds)
-                if Task.isCancelled { return }
-                await waitForPitch()
+                await waitForNextMinute()
                 if Task.isCancelled { return }
                 guard career.liveMatch?.sim.finished == false else {
                     running = false
@@ -687,14 +911,31 @@ struct FootballLiveMatchView: View {
                 }
                 let reds = career.liveMatch?.sim.events.filter { $0.kind == .redCard }.count ?? 0
                 let keyBefore = keyMomentCount(career.liveMatch)
+                let minuteBefore = career.liveMatch?.sim.minute ?? 0
                 career.liveAdvance(minutes: 1)
                 let after = career.liveMatch
                 if after?.sim.finished == true {
                     running = false
                     return
                 }
-                // Pausa automática no intervalo e a cada expulsão para o treinador reagir.
-                if after?.sim.minute == 45 || (after?.sim.events.filter { $0.kind == .redCard }.count ?? 0) > reds {
+                // Pausa automática no intervalo e a cada expulsão para o treinador reagir; a expulsão deixa o motivo na tela.
+                let redCards = after?.sim.events.filter { $0.kind == .redCard } ?? []
+                if redCards.count > reds {
+                    // Testes de interface não ganham a linha de motivo, para o layout dos botões não mudar.
+                    if !FactoryCapture.isUITesting { autoPauseNote = .redCard(teamID: redCards.last?.teamID) }
+                    running = false
+                    return
+                }
+                if after?.sim.minute == 45 {
+                    running = false
+                    return
+                }
+                // Pênalti e lesão do seu time pedem decisão agora, como a expulsão: o relógio para em qualquer modo.
+                // UI tests e capturas seguem sem essa pausa para a partida terminar sozinha.
+                if !FactoryCapture.isUITesting, FactoryCapture.screen == nil,
+                   let reason = FootballLiveAssist.stopReason(events: after?.sim.events ?? [], after: minuteBefore,
+                                                              userTeamID: career.selectedClubID) {
+                    autoPauseNote = reason
                     running = false
                     return
                 }
@@ -704,7 +945,7 @@ struct FootballLiveMatchView: View {
                         running = false
                         return
                     }
-                    if !FactoryCapture.isUITesting { try? await Task.sleep(nanoseconds: 1_300_000_000) }
+                    if !FactoryCapture.isUITesting { try? await Task.sleep(nanoseconds: UInt64(1_300_000_000 / Double(max(1, speed)))) }
                 }
             }
         }
@@ -716,11 +957,13 @@ struct FootballLiveMatchView: View {
 
     private func advance(minutes: Int) {
         stopClock()
+        autoPauseNote = nil
         career.liveAdvance(minutes: minutes)
     }
 
     private func skipToEnd() {
         stopClock()
+        autoPauseNote = nil
         career.liveAdvance(minutes: 200)
     }
 }
@@ -733,6 +976,12 @@ struct FootballLiveTacticsPanel: View {
     let onSubstitutions: () -> Void
 
     private var userSide: MatchSideState? { career.liveMatch?.userSide }
+
+    /// Troca sugerida para quem está com condição abaixo de 40 (só leitura; fora da prévia estática).
+    private var suggestion: LiveSubstitutionSuggestion? {
+        guard !locked, let live = career.liveMatch else { return nil }
+        return FootballLiveAssist.substitutionSuggestion(for: live, players: career.playersByID())
+    }
 
     var body: some View {
         if let side = userSide {
@@ -810,11 +1059,24 @@ struct FootballLiveTacticsPanel: View {
                         .disabled(locked)
                     }
                 }
+                // Linha discreta, só quando há sugestão: não aparece nos outros casos e não mexe nos botões acima.
+                if let found = suggestion, let out = career.player(found.outID), let incoming = career.player(found.incomingID) {
+                    Button {
+                        _ = career.substitute(outgoingID: found.outID, incomingID: found.incomingID)
+                    } label: {
+                        Label("Sugestão: sai \(out.lastName), entra \(incoming.lastName) · \(found.reason)", systemImage: "battery.25percent")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(FootballTheme.accent)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("live-sub-suggestion")
+                }
                 Button(action: onSubstitutions) {
                     Label("Substituições (\(side.substitutionsUsed)/\(LiveMatchState.maxSubstitutions))", systemImage: "arrow.left.arrow.right")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(FootballSecondaryButtonStyle())
                 .disabled(locked || side.substitutionsUsed >= LiveMatchState.maxSubstitutions)
             }
         }

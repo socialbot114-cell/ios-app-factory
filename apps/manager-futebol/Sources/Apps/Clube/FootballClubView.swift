@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct FootballClubView: View {
     /// O estádio muda de ilustração conforme a capacidade: pequeno, médio, grande e grande à noite.
@@ -9,6 +10,33 @@ struct FootballClubView: View {
         case ..<50_000: return "StadiumGrande"
         default: return "StadiumGrandeNoite"
         }
+    }
+
+    /// Horizonte da cidade do clube, pelo porte; à noite, as cidades grandes acendem as luzes.
+    private func cityPanel(_ club: LeagueTeam) -> some View {
+        let scale = club.cityScale
+        let image = scale == .large && career.phoneMoment == .matchNight ? "CityGrandeNoite" : scale.imageName
+        return FactoryPanel(title: "Cidade", systemImage: "building.2.fill") {
+            Image(image)
+                .resizable()
+                .interpolation(.high)
+                .scaledToFill()
+                .frame(maxWidth: .infinity)
+                .frame(height: 170)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .accessibilityLabel("Horizonte de \(club.city)")
+            Label("\(club.city) · \(scale.title.lowercased())", systemImage: "mappin.and.ellipse")
+                .font(.subheadline.weight(.semibold))
+                .accessibilityIdentifier("club-city")
+        }
+    }
+
+    /// Ilustração do estádio do clube, com as cores dele. Enquanto as obras não levam o estádio a outro porte, vale a do clube;
+    /// depois, volta a do porte novo.
+    static func clubStadiumImageName(team: LeagueTeam, currentCapacity: Int) -> String {
+        let current = stadiumImageName(capacity: currentCapacity)
+        let own = "StadiumClube\(team.id)"
+        return stadiumImageName(capacity: team.capacity) == current && UIImage(named: own) != nil ? own : current
     }
 
     @Binding var career: FootballCareer
@@ -38,8 +66,9 @@ struct FootballClubView: View {
                         }
                     }
                 }
+                cityPanel(club)
                 FactoryPanel(title: "Estádio", systemImage: "sportscourt.fill") {
-                    Image(Self.stadiumImageName(capacity: career.stadiumCapacity))
+                    Image(Self.clubStadiumImageName(team: club, currentCapacity: career.stadiumCapacity))
                         .resizable()
                         .interpolation(.high)
                         .scaledToFill()
@@ -59,7 +88,7 @@ struct FootballClubView: View {
                     }
                 }
                 HStack(spacing: 12) {
-                    FactoryMetric(label: "Títulos da Série A", value: "\(leagueTitles)", symbol: "trophy.fill", tint: FootballTheme.gold)
+                    FactoryMetric(label: "Títulos", value: "\(leagueTitles)", symbol: "trophy.fill", tint: FootballTheme.gold)
                     FactoryMetric(label: "Copas", value: "\(cupTitles)", symbol: "trophy", tint: FootballTheme.gold)
                     FactoryMetric(label: "Temporadas", value: "\(career.history.count)", symbol: "calendar", tint: FootballTheme.accent)
                 }

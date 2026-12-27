@@ -1,7 +1,15 @@
 import SwiftUI
+import UIKit
 
 enum FootballTheme {
-    static let accent = Color(red: 0.06, green: 0.47, blue: 0.30)
+    /// Verde de destaque. No tema claro é um pouco mais escuro (texto sobre o fundo claro dos botões secundários
+    /// passa de 4,46:1 para cerca de 5,6:1). No escuro é mais claro: o verde antigo dava cerca de 3:1 como texto
+    /// e quase sumia nos botões secundários; o novo dá cerca de 4,4:1 como texto e ainda cerca de 3,8:1 com texto branco por cima.
+    static let accent = Color(UIColor { trait in
+        trait.userInterfaceStyle == .dark
+            ? UIColor(red: 0.16, green: 0.58, blue: 0.38, alpha: 1)
+            : UIColor(red: 0.04, green: 0.40, blue: 0.25, alpha: 1)
+    })
     static let pitchTop = Color(red: 0.13, green: 0.50, blue: 0.29)
     static let pitchBottom = Color(red: 0.08, green: 0.39, blue: 0.22)
     static let gold = Color(red: 0.85, green: 0.64, blue: 0.16)
@@ -98,16 +106,81 @@ struct ShieldShape: Shape {
     }
 }
 
+/// Hexágono, uma das formas de escudo.
+struct HexagonCrestShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let w = rect.width, h = rect.height
+        path.move(to: CGPoint(x: rect.minX + w * 0.5, y: rect.minY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + h * 0.25))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + h * 0.75))
+        path.addLine(to: CGPoint(x: rect.minX + w * 0.5, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + h * 0.75))
+        path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + h * 0.25))
+        path.closeSubpath()
+        return path
+    }
+}
+
+/// Faixas do escudo, desenhadas no retângulo todo e recortadas pela forma do escudo.
+struct CrestPatternShape: Shape {
+    let pattern: Int
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let w = rect.width, h = rect.height
+        switch pattern {
+        case 1:
+            path.addRect(CGRect(x: rect.minX + w * 0.38, y: rect.minY, width: w * 0.24, height: h))
+        case 2:
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY + h * 0.18))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.28, y: rect.minY))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + h * 0.82))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.72, y: rect.maxY))
+            path.closeSubpath()
+        case 3:
+            path.move(to: CGPoint(x: rect.minX, y: rect.minY + h * 0.50))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.5, y: rect.minY + h * 0.22))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + h * 0.50))
+            path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY + h * 0.68))
+            path.addLine(to: CGPoint(x: rect.minX + w * 0.5, y: rect.minY + h * 0.40))
+            path.addLine(to: CGPoint(x: rect.minX, y: rect.minY + h * 0.68))
+            path.closeSubpath()
+        case 4:
+            path.addRect(CGRect(x: rect.minX, y: rect.minY + h * 0.40, width: w, height: h * 0.22))
+        default:
+            break
+        }
+        return path
+    }
+}
+
 struct ClubCrest: View {
     let team: LeagueTeam
     var size: CGFloat = 40
 
+    /// A forma do escudo depende do clube (4 formas); o desenho das faixas também (5 desenhos).
+    private func crestShape(_ index: Int) -> AnyShape {
+        switch index {
+        case 1: return AnyShape(Ellipse())
+        case 2: return AnyShape(HexagonCrestShape())
+        case 3: return AnyShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
+        default: return AnyShape(ShieldShape())
+        }
+    }
+
     var body: some View {
+        let style = team.crestStyle
+        let outline = crestShape(style.shape)
         ZStack {
-            ShieldShape()
+            outline
                 .fill(LinearGradient(colors: [team.primaryColor, team.primaryColor.opacity(0.78)], startPoint: .top, endPoint: .bottom))
-            ShieldShape()
-                .strokeBorderCompat(team.secondaryColor, lineWidth: max(1.5, size * 0.06))
+            CrestPatternShape(pattern: style.pattern)
+                .fill(team.secondaryColor.opacity(0.32))
+                .clipShape(outline)
+            outline
+                .stroke(team.secondaryColor, lineWidth: max(1.5, size * 0.06))
+                .padding(max(1.5, size * 0.06) / 2)
             VStack(spacing: size * 0.02) {
                 Image(systemName: team.crestSymbol)
                     .font(.system(size: size * 0.3, weight: .bold))
@@ -190,7 +263,7 @@ struct FormBadges: View {
                     .font(.system(size: 9, weight: .heavy, design: .rounded))
                     .foregroundStyle(.white)
                     .frame(width: 15, height: 15)
-                    .background(color(result), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+                    .background(color(result), in: RoundedRectangle(cornerRadius: FootballRadius.tiny, style: .continuous))
             }
         }
         .accessibilityElement(children: .ignore)
@@ -244,14 +317,14 @@ struct PillLabel: View {
     var tint: Color = FootballTheme.accent
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: FootballSpacing.xs) {
             if let systemImage { Image(systemName: systemImage) }
             Text(text)
         }
         .font(.caption2.weight(.bold))
         .foregroundStyle(tint)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 4)
+        .padding(.horizontal, FootballSpacing.sm)
+        .padding(.vertical, FootballSpacing.xs)
         .background(tint.opacity(0.12), in: Capsule())
     }
 }
@@ -287,7 +360,7 @@ struct PitchView: View {
                 .padding(10)
             VStack(spacing: 0) {
                 ForEach(Array(rows.enumerated().reversed()), id: \.offset) { rowIndex, row in
-                    HStack(spacing: 4) {
+                    HStack(spacing: FootballSpacing.xs) {
                         ForEach(Array(row.enumerated()), id: \.offset) { slotIndex, player in
                             PitchToken(player: player, expectedPosition: formation.pitchRows[rowIndex][slotIndex]) {
                                 if let player { onTap?(player) }
@@ -382,9 +455,9 @@ struct PlayerRow: View {
     var showValue = false
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: FootballSpacing.md) {
             RatingBadge(value: player.overall)
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: FootballSpacing.xs) {
                 HStack(spacing: 6) {
                     Text(player.name).font(.subheadline.weight(.semibold)).lineLimit(1)
                     if player.isInjured {
@@ -394,8 +467,8 @@ struct PlayerRow: View {
                 Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 ConditionBar(value: player.condition).frame(maxWidth: 140)
             }
-            Spacer(minLength: 4)
-            VStack(alignment: .trailing, spacing: 4) {
+            Spacer(minLength: FootballSpacing.xs)
+            VStack(alignment: .trailing, spacing: FootballSpacing.xs) {
                 if isStarter { PillLabel(text: "TITULAR") }
                 if showValue {
                     Text(FootballFormat.money(player.marketValue)).font(.caption.weight(.semibold)).foregroundStyle(FootballTheme.accent)

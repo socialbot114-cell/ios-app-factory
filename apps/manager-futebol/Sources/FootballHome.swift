@@ -26,6 +26,7 @@ struct FootballHome: View {
     @State private var booting = !(FactoryCapture.isUITesting || FactoryCapture.screen != nil)
     /// O celular só bloqueia quando o calendário avança (troca de dia), nunca ao abrir o jogo.
     @State private var locked = false
+    @State private var showsControls = false
     @State private var showNotifications = false
     @State private var showSearch = false
     @State private var searchSeed = ""
@@ -33,6 +34,7 @@ struct FootballHome: View {
     @State private var focusedContactID: Int?
     @State private var focusedEventID: Int?
     @State private var notifiedMessage: SearchedPlayer?
+    @State private var notifiedAlert: String?
     @State private var pendingMessageID: Int?
     @State private var pendingPlayerID: Int?
     @State private var dayTransition: PhoneDayTransition?
@@ -166,11 +168,11 @@ struct FootballHome: View {
                            onLeagueSection: { tableSection = $0; openApp = .league })
         }
         .sheet(item: $searchedPlayer) { selection in
-            FootballPlayerDetailView(career: $career, playerID: selection.id, onAlert: showAlert)
+            FootballPlayerDetailView(career: $career, playerID: selection.id)
         }
         .sheet(item: $notifiedMessage) { selection in
             NavigationStack {
-                FootballInboxView(career: $career, onAlert: showAlert, onOpenApp: { app in
+                FootballInboxView(career: $career, onAlert: { notifiedAlert = $0 }, onOpenApp: { app in
                     notifiedMessage = nil
                     openApp = app
                 }, focusedMessageID: selection.id)
@@ -178,6 +180,8 @@ struct FootballHome: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Fechar") { notifiedMessage = nil } } }
             }
+            // O alerta da tela de trás fica escondido com a folha aberta: esta folha mostra o próprio.
+            .sheetAlert($notifiedAlert)
         }
         .alert("Manager de Futebol", isPresented: Binding(
             get: { alertMessage != nil },
@@ -230,6 +234,18 @@ struct FootballHome: View {
             guard phase != .active, capture == nil else { return }
             FootballSaveStore().save(career, slot: activeSlot)
         }
+        .environment(\.footballHapticsEnabled, career.world.phone.preferences.hapticsOn)
+        .onChange(of: career.world.phone.preferences.soundsOn) { _, on in FootballSounds.enabled = on }
+        .preferredColorScheme(Self.colorScheme(for: career.world.phone.preferences.themeChoice))
+    }
+
+    /// Tema escolhido em Ajustes; automático (nil) segue o aparelho.
+    private static func colorScheme(for choice: PhoneThemeChoice) -> ColorScheme? {
+        switch choice {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
     }
 
     // MARK: - O celular
@@ -238,6 +254,10 @@ struct FootballHome: View {
         ZStack {
             PhoneHomeScreen(career: career, onOpen: open, onNotifications: { showNotifications = true },
                             onSearch: { searchSeed = ""; showSearch = true }, onGuide: { showGuide() },
+                            onLock: { withAnimation(.easeOut(duration: 0.35)) { locked = true } },
+                            onReorder: { ids in career.world.phone.preferences.homeOrder = ids.isEmpty ? nil : ids },
+                            onFolderAction: handleFolderAction,
+                            onControls: { showsControls = true },
                             firstRunGuideStep: career.firstCareerGuideStep,
                             onFirstRunGuideContinue: continueFirstRunGuide,
                             onFirstRunGuideSkip: { career.skipFirstCareerGuide() },
@@ -284,7 +304,24 @@ struct FootballHome: View {
             }
         }
         .animation(career.world.phone.preferences.reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.85), value: openApp)
-        .sensoryFeedback(.impact(flexibility: .soft, intensity: 0.5), trigger: openApp)
+        .footballHaptic(.impact(flexibility: .soft, intensity: 0.5), trigger: openApp)
+        .sheet(isPresented: $showsControls) {
+            FootballControlCenterSheet(career: $career,
+                                       onLock: { withAnimation(.easeOut(duration: 0.35)) { locked = true } },
+                                       onOpenSettings: { openApp = .settings })
+        }
+    }
+
+    /// Pastas da tela inicial: a carreira guarda a organização, e os apps nunca somem (voltam para a grade se a pasta acaba).
+    private func handleFolderAction(_ action: PhoneFolderAction) {
+        let factory = PhoneApp.grid.map(\.rawValue)
+        switch action {
+        case .create(let app): career.world.phone.preferences.createFolder(with: [app], factory: factory)
+        case .move(let app, let folder): career.world.phone.preferences.addToFolder(app: app, folder: folder, factory: factory)
+        case .remove(let app): career.world.phone.preferences.removeFromFolder(app: app)
+        case .rename(let folder, let name): career.world.phone.preferences.renameFolder(folder, to: name)
+        case .dissolve(let folder): career.world.phone.preferences.deleteFolder(folder)
+        }
     }
 
     private func unlock() {
@@ -414,7 +451,8 @@ struct FootballHome: View {
         switch step {
         case .welcome: open(.manager)
         case .manager: open(.squad)
-        case .tactics: closeApp()
+        // Do celular, o cartão de tática abre o Gestor: sem o app Tática aberto, fechar não avançava o roteiro.
+        case .tactics: if openApp == .squad { closeApp() } else { open(.manager) }
         case .match: startLiveMatch()
         case .liveMatch:
             if openApp == .manager { startLiveMatch() } else { open(.manager) }
@@ -423,6 +461,10 @@ struct FootballHome: View {
         case .finished, .skipped: break
         }
     }
+
+    /// Nestes apps a própria tela já lista o que pede atenção (mensagens, metas, palpites, acontecimentos):
+    /// a faixa do topo só repetia o selo do ícone. O selo da tela inicial continua.
+    private static let appsListingTheirOwnAttention: Set<PhoneApp> = [.messages, .quests, .betting, .alerts]
 
     private func appWindow(_ app: PhoneApp) -> some View {
         NavigationStack {
@@ -437,7 +479,7 @@ struct FootballHome: View {
                     FirstCareerGuideToast(step: step) { dismissFirstRunGuideToast(step) }
                         .padding(.horizontal, 16)
                 }
-                if let attention = career.phoneAppAttention(appID: app.rawValue) {
+                if !Self.appsListingTheirOwnAttention.contains(app), let attention = career.phoneAppAttention(appID: app.rawValue) {
                     PhoneAppAttentionBanner(app: app, attention: attention)
                         .padding(.horizontal, 16)
                 }
@@ -513,6 +555,8 @@ struct FootballHome: View {
         case .legends: FootballLegendsView(career: $career)
         case .academy: FootballAcademyView(career: $career, onAlert: showAlert)
         case .store: FootballStoreView()
+        case .notes: FootballNotesView(career: $career)
+        case .clock: FootballClockView(career: career)
         case .alerts: FootballEventsView(career: $career, focusedEventID: focusedEventID)
         case .brand: FootballGrowthView(career: $career, onAlert: showAlert)
         case .bank: FootballFinanceView(career: $career, onAlert: showAlert)
@@ -601,7 +645,7 @@ struct FootballHome: View {
         case "growth": FootballGrowthView(career: $career, onAlert: showAlert)
         case "contacts": FootballContactsView(career: $career, onAlert: showAlert)
         default:
-            FootballPlayerDetailView(career: $career, playerID: career.startingXI.first ?? 0, onAlert: showAlert)
+            FootballPlayerDetailView(career: $career, playerID: career.startingXI.first ?? 0)
         }
     }
 
@@ -912,7 +956,18 @@ struct FootballHome: View {
             searchSeed = "Aur"
             showSearch = true
         case "academy": openApp = .academy
-        case "store": openApp = .store
+        case "store": openApp = FootballFeatureFlags.storeVisible ? .store : .manager
+        case "notes":
+            career.addNote("Renovar com Cauê Pereira antes do fim da temporada")
+            career.addNote("Conversar com o capitão sobre o rodízio")
+            openApp = .notes
+        case "clock": openApp = .clock
+        case "control-center":
+            openApp = nil
+            showsControls = true
+        case "home-folder", "folder-open":
+            career.world.phone.preferences.createFolder(with: ["bank", "brand", "business"], factory: PhoneApp.grid.map(\.rawValue), name: "Dinheiro")
+            openApp = nil
         case "unlock":
             openApp = nil
             // Só este aviso na fila: o celular de demonstração já acumulou conquistas de outros dias.
@@ -994,7 +1049,7 @@ struct FootballClubSelectionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             FactoryHeader(
-                eyebrow: "Nova carreira",
+                eyebrow: "Comece por aqui",
                 title: "Seu primeiro contrato",
                 subtitle: "Diga como você se chama e escolha entre seis propostas. Orçamento, meta, paciência da diretoria e pressão da torcida mudam a dificuldade da sua carreira.",
                 accent: FootballTheme.accent
@@ -1066,7 +1121,7 @@ struct FootballClubSelectionView: View {
                     term("Meta", FootballCareer.objectiveText(target: offer.boardTarget, division: division))
                 }
                 GridRow {
-                    term("Contrato", "\(offer.contractSeasons) temporada(s)")
+                    term("Contrato", FootballFormat.plural(offer.contractSeasons, "temporada"))
                     term("Luvas", FootballFormat.money(offer.signingBonus))
                 }
                 GridRow {

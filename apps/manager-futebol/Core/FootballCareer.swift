@@ -4,7 +4,8 @@ struct FootballCareer: Codable, Equatable {
     static let saveKey = "football.career"
     static let backupKey = "football.career.backup"
     static let schemaVersion = 14
-    static let rosterLimit = 24
+    /// Plantel principal: 30 atletas dão folga para descansar titulares e ainda ter reservas de qualidade.
+    static let rosterLimit = 30
     static let minimumRoster = 12
     static let quickSaleRate = 0.7
 
@@ -87,6 +88,7 @@ struct FootballCareer: Codable, Equatable {
         case fanBase
         case sponsorDeal
         case sponsorOffers
+        case sponsorRenewal
         case redMatchDays
         case secondaryTrainingFocus
         case opponentPrep
@@ -194,6 +196,8 @@ struct FootballCareer: Codable, Equatable {
     var fanBase = 40_000
     var sponsorDeal: SponsorDeal? = nil
     var sponsorOffers: [SponsorOffer] = []
+    /// Renovação preferencial do patrocinador que acabou de sair satisfeito (PAT-02); entra junto das ofertas da nova temporada.
+    var sponsorRenewal: SponsorOffer? = nil
     /// Dias de jogo seguidos com o caixa no vermelho.
     var redMatchDays = 0
     var secondaryTrainingFocus: FootballTrainingFocus? = nil
@@ -358,6 +362,7 @@ struct FootballCareer: Codable, Equatable {
             ?? Int(Double(decodedClubID.flatMap { FootballSeason.team($0)?.capacity } ?? 30_000) * 1.15)
         sponsorDeal = try container.decodeIfPresent(SponsorDeal.self, forKey: .sponsorDeal)
         sponsorOffers = try container.decodeIfPresent([SponsorOffer].self, forKey: .sponsorOffers) ?? []
+        sponsorRenewal = try container.decodeIfPresent(SponsorOffer.self, forKey: .sponsorRenewal)
         redMatchDays = try container.decodeIfPresent(Int.self, forKey: .redMatchDays) ?? 0
         secondaryTrainingFocus = try container.decodeIfPresent(FootballTrainingFocus.self, forKey: .secondaryTrainingFocus)
         opponentPrep = try container.decodeIfPresent(Bool.self, forKey: .opponentPrep) ?? false
@@ -383,6 +388,8 @@ struct FootballCareer: Codable, Equatable {
         world = try container.decodeIfPresent(WorldState.self, forKey: .world) ?? WorldState()
         if version < 3 { migrateToWorldV3() }
         if version < 4 { migrateToPlayersV4() }
+        // Saves com o teto abaixo da folha não conseguiam contratar nem promover ninguém: sobe o teto uma vez, até a folga mínima.
+        if selectedClubID != nil, wageCap > 0, wageBill > wageCap { ensureWageHeadroom(factor: 0.10) }
     }
 
     func encode(to encoder: Encoder) throws {
@@ -464,6 +471,7 @@ struct FootballCareer: Codable, Equatable {
         try container.encode(fanBase, forKey: .fanBase)
         try container.encodeIfPresent(sponsorDeal, forKey: .sponsorDeal)
         try container.encode(sponsorOffers, forKey: .sponsorOffers)
+        try container.encodeIfPresent(sponsorRenewal, forKey: .sponsorRenewal)
         try container.encode(redMatchDays, forKey: .redMatchDays)
         try container.encodeIfPresent(secondaryTrainingFocus, forKey: .secondaryTrainingFocus)
         try container.encode(opponentPrep, forKey: .opponentPrep)
@@ -804,7 +812,7 @@ struct FootballCareer: Codable, Equatable {
         }
         let tired = starters.filter { !$0.isInjured && $0.condition < 65 }
         if !tired.isEmpty {
-            warnings.append("\(tired.count) titular(es) com energia abaixo de 65%.")
+            warnings.append("\(FootballFormat.plural(tired.count, "titular", "titulares")) com energia abaixo de 65%.")
         }
         let outOfPosition = FootballSeason.outOfPositionCount(lineup: starters, formation: formation)
         if outOfPosition > 0 {
@@ -963,11 +971,14 @@ struct FootballCareer: Codable, Equatable {
     /// Por que o atleta não pode ser contratado agora (nil quando pode).
     func signBlockReason(playerID: Int) -> String? {
         guard let player = player(playerID), player.teamID == nil else { return "Atleta indisponível." }
+        if selectedClubID == nil || isFired { return "Sem clube no momento." }
         if liveMatch != nil { return "Termine a partida antes de contratar." }
         if clubRoster.count >= Self.rosterLimit { return "Elenco completo: venda um atleta antes." }
         if isTransferBanned { return "O clube está proibido de contratar por causa da dívida (transfer ban)." }
         if transferBudget < player.marketValue { return "Caixa insuficiente." }
-        if !wageCapAllows(extra: player.contract.wage) { return "A folha salarial passaria do teto definido pela diretoria." }
+        if !wageCapAllows(extra: player.contract.wage) {
+            return "A folha salarial passaria do teto: faltam \(FootballFormat.money(wageBill + player.contract.wage - wageCap)) de folga. Peça ampliação à diretoria no Clube."
+        }
         return nil
     }
 

@@ -27,10 +27,12 @@ struct FootballAgendaItem: Identifiable, Equatable {
 
     var expiresOnNextAdvance: Bool { expiresOnCalendarAdvance && daysRemaining <= 1 }
     var deadlineText: String {
-        if kind == .contract { return "Ao encerrar a temporada · \(daysRemaining) dia(s) de calendário" }
-        if daysRemaining <= 0 { return "Prazo atingido" }
-        if daysRemaining == 1 { return "Último dia · vence ao avançar" }
-        return "\(daysRemaining) dias de calendário restantes"
+        if kind == .contract {
+            return "Ao encerrar a temporada · " + (daysRemaining <= 0 ? "termina hoje" : "\(FootballFormat.plural(daysRemaining, "dia", "dias")) de calendário")
+        }
+        if daysRemaining <= 0 { return "Termina hoje · vence ao avançar" }
+        if daysRemaining == 1 { return "Resta 1 dia de calendário · vence ao avançar" }
+        return "Restam \(daysRemaining) dias de calendário"
     }
 }
 

@@ -72,7 +72,7 @@ struct FootballMarketView: View {
         .onChange(of: clubFilter) { _, _ in clubList.resetPage() }
         .navigationTitle("Mercado")
         .sheet(item: $selected) { selection in
-            FootballPlayerDetailView(career: $career, playerID: selection.id, onAlert: onAlert)
+            FootballPlayerDetailView(career: $career, playerID: selection.id)
         }
         .sheet(item: $tryoutReveal) { result in
             FootballTryoutRevealView(career: career, players: result.players)
@@ -134,7 +134,7 @@ struct FootballMarketView: View {
         Button(action: action) {
             Label("Mostrar mais (\(remaining) restantes)", systemImage: "chevron.down").frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(FootballSecondaryButtonStyle())
         .accessibilityIdentifier(identifier)
     }
 
@@ -152,9 +152,11 @@ struct FootballMarketView: View {
                     HStack(spacing: 10) {
                         Button { selected = PlayerSelection(id: player.id) } label: { PlayerRow(player: player, showValue: true) }
                             .buttonStyle(.plain)
-                        Button { pendingSigning = player } label: { Image(systemName: "plus").font(.headline) }
+                        Button {
+                            if let reason = career.signBlockReason(playerID: player.id) { onAlert(reason) } else { pendingSigning = player }
+                        } label: { Image(systemName: "plus").font(.headline) }
                             .buttonStyle(.borderedProminent)
-                            .disabled(!career.canSign(playerID: player.id))
+                            .opacity(career.canSign(playerID: player.id) ? 1 : 0.45)
                             .accessibilityLabel("Contratar \(player.name)")
                             .accessibilityIdentifier("contract-player-\(player.id)")
                     }
@@ -310,7 +312,7 @@ struct FootballMarketView: View {
                 } label: {
                     Label("Fazer peneira · \(FootballFormat.money(career.tryoutCost))", systemImage: "figure.soccer").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(FootballSecondaryButtonStyle())
                 .accessibilityIdentifier("hold-tryout")
                 Text("Quantas peneiras quiser, enquanto houver caixa e vaga na base. Cada uma traz de 1 a 3 jovens da região escolhida, na aba Olheiros.").font(.caption).foregroundStyle(.secondary)
             }
@@ -320,13 +322,17 @@ struct FootballMarketView: View {
                     ForEach(career.youth(in: category)) { player in
                         VStack(alignment: .leading, spacing: 8) {
                             Button { selected = PlayerSelection(id: player.id) } label: { PlayerRow(player: player) }.buttonStyle(.plain)
+                            if let reason = career.promoteBlockReason(playerID: player.id) {
+                                Text(reason).font(.caption).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+                            }
                             HStack(spacing: 10) {
                                 Button("Promover") {
-                                    if !career.promoteYouth(playerID: player.id) { onAlert("Sem vaga no elenco ou folha salarial no teto.") }
+                                    if !career.promoteYouth(playerID: player.id) {
+                                        onAlert(career.promoteBlockReason(playerID: player.id) ?? "Não foi possível promover agora.")
+                                    }
                                 }
                                 .buttonStyle(.borderedProminent)
-                                .disabled(!career.canPromote(playerID: player.id))
-                                Button("Dispensar", role: .destructive) { career.releaseYouth(playerID: player.id) }.buttonStyle(.bordered)
+                                Button("Dispensar", role: .destructive) { career.releaseYouth(playerID: player.id) }.buttonStyle(FootballSecondaryButtonStyle())
                             }
                             .font(.caption.weight(.bold))
                         }

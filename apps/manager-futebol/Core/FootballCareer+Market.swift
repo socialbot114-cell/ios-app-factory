@@ -22,6 +22,17 @@ extension FootballCareer {
 
     var isTransferWindowOpen: Bool { transferWindow != nil }
 
+    /// Texto para quando a janela está fechada: diz quando ela abre de novo, em vez de só negar.
+    var windowClosedReason: String {
+        if isSeasonComplete { return "A temporada acabou: a janela de pré-temporada abre quando a próxima começar." }
+        let day = matchDayIndex
+        if day < TransferWindow.midseason.start {
+            let left = TransferWindow.midseason.start - day
+            return "A janela de transferências está fechada. Abre em \(FootballFormat.plural(left, "rodada", "rodadas")), na metade da temporada."
+        }
+        return "A janela de transferências está fechada até a próxima pré-temporada. Atletas sem clube podem ser contratados a qualquer hora."
+    }
+
     // MARK: - Preços e disposição dos clubes
 
     /// Posição do atleta no elenco do próprio clube (0 é o melhor).
@@ -36,10 +47,39 @@ extension FootballCareer {
         let rank = squadRank(of: player)
         var factor = rank < 3 ? 1.7 : (rank < 11 ? 1.3 : 1.0)
         if player.contract.endSeason != 0 && player.contract.endSeason <= season { factor *= 0.7 }
-        if player.age >= 33 { factor *= 0.8 }
         if player.potential - player.overall >= 10 && player.age <= 21 { factor *= 1.15 }
         factor *= 1 - agentDiscount
-        return Int((Double(player.marketValue) * factor * difficulty.priceFactor) / 10_000) * 10_000
+        return Int((Double(askingBaseValue(for: player)) * factor * difficulty.priceFactor) / 10_000) * 10_000
+    }
+
+    /// Idade a partir da qual o valor de mercado já cai pela metade e o clube vendedor segura um piso de preço.
+    static let veteranAskingAge = 32
+    /// Piso do valor pedido por um veterano: fração do valor de um atleta de 27 anos com o mesmo geral.
+    static let veteranAskingFloor = 0.6
+
+    /// Valor usado para a pedida. O valor de mercado de quem tem 32 anos ou mais já é reduzido pela idade;
+    /// descontar de novo na pedida tornava veteranos de geral alto baratos demais.
+    func askingBaseValue(for player: FootballPlayer) -> Int {
+        guard player.age >= Self.veteranAskingAge else { return player.marketValue }
+        let prime = FootballSeason.marketValue(overall: player.overall, age: 27, potential: player.overall)
+        return max(player.marketValue, Int(Double(prime) * Self.veteranAskingFloor))
+    }
+
+    // MARK: - Parcelamento e bônus (regras comuns à proposta direta e à negociação por etapas)
+
+    /// Parcelar custa: o clube vendedor quer 3% a mais por parcela extra.
+    static let installmentSurcharge = 0.03
+
+    func installmentAdjustedAsk(_ ask: Int, installments: Int) -> Int {
+        let parts = max(1, min(4, installments))
+        return Int(Double(ask) * (1 + Self.installmentSurcharge * Double(parts - 1)) / 10_000) * 10_000
+    }
+
+    /// Quanto do bônus por 10 gols o clube vendedor desconta da taxa. Metade do valor para um atacante;
+    /// meias e zagueiros quase nunca chegam a 10 gols, e goleiros nunca.
+    func goalBonusCredit(_ bonus: Int, for player: FootballPlayer) -> Int {
+        let chance = min(1.0, Double(player.position.scoringWeight) / Double(FootballPosition.forward.scoringWeight))
+        return Int(Double(bonus) * 0.5 * chance)
     }
 
     func positionCount(teamID: Int, position: FootballPosition) -> Int {
@@ -77,7 +117,7 @@ extension FootballCareer {
         guard selectedClubID != nil, !isFired, liveMatch == nil else { return .notAllowed("Não é possível negociar agora.") }
         guard player.teamID != nil, player.teamID != selectedClubID else { return .notAllowed("Este atleta já está no seu clube ou está sem clube.") }
         guard !player.onLoan else { return .notAllowed("Atleta emprestado: negocie a compra com o clube dono.") }
-        guard isTransferWindowOpen else { return .notAllowed("A janela de transferências está fechada.") }
+        guard isTransferWindowOpen else { return .notAllowed(windowClosedReason) }
         guard !isTransferBanned else { return .notAllowed("O clube está proibido de contratar por causa da dívida (transfer ban).") }
         guard clubRoster.count < Self.rosterLimit || bid.swapPlayerID != nil else { return .notAllowed("Elenco completo.") }
         guard sellerCanSell(player) else { return .clubRefuses("\(FootballSeason.teamName(player.teamID ?? 0)) não vende: precisa deste atleta para manter o elenco.") }
@@ -89,8 +129,9 @@ extension FootballCareer {
             }
             swapValue = Int(Double(swap.marketValue) * 0.9)
         }
-        let ask = askingPrice(for: player)
-        let effective = bid.fee + swapValue + Int(Double(bid.goalBonus) * 0.5)
+        let ask = installmentAdjustedAsk(askingPrice(for: player), installments: bid.installments)
+        let bonusCredit = goalBonusCredit(bid.goalBonus, for: player)
+        let effective = bid.fee + swapValue + bonusCredit
         let upfront = bid.fee / max(1, bid.installments)
         if transferBudget < upfront { return .notAllowed("Caixa insuficiente para a entrada.") }
 
@@ -98,7 +139,7 @@ extension FootballCareer {
             return .clubRefuses("\(FootballSeason.teamName(player.teamID ?? 0)) recusou: pede cerca de \(FootballFormat.money(ask)).")
         }
         if effective < ask {
-            let missing = ask - swapValue - Int(Double(bid.goalBonus) * 0.5)
+            let missing = ask - swapValue - bonusCredit
             return .counter(fee: max(0, Int((Double(missing + bid.fee) / 2 / 10_000).rounded(.up)) * 10_000))
         }
         let personal = joiningAsk(for: player)
@@ -191,7 +232,8 @@ extension FootballCareer {
 
     func canLoanIn(playerID: Int) -> String? {
         guard let player = player(playerID), let teamID = player.teamID, teamID != selectedClubID, !player.onLoan else { return "Atleta indisponível." }
-        guard !isFired, liveMatch == nil, isTransferWindowOpen else { return "A janela de transferências está fechada." }
+        guard !isFired, liveMatch == nil else { return "Não é possível negociar agora." }
+        guard isTransferWindowOpen else { return windowClosedReason }
         guard !isTransferBanned else { return "O clube está proibido de contratar por causa da dívida (transfer ban)." }
         guard clubRoster.count < Self.rosterLimit else { return "Elenco completo." }
         guard sellerCanSell(player) else { return "O clube não empresta este atleta agora." }
@@ -599,12 +641,25 @@ extension FootballCareer {
         }
     }
 
-    func canPromote(playerID: Int) -> Bool {
-        guard let player = player(playerID), player.isYouth, player.teamID == selectedClubID else { return false }
-        return clubRoster.count < Self.rosterLimit && wageCapAllows(extra: promotedWage(player) - player.contract.wage)
+    func canPromote(playerID: Int) -> Bool { promoteBlockReason(playerID: playerID) == nil }
+
+    /// Por que o jovem não sobe agora (nil quando pode subir).
+    func promoteBlockReason(playerID: Int) -> String? {
+        guard let player = player(playerID), player.isYouth, player.teamID == selectedClubID else { return "Este jovem não está na sua base." }
+        if isFired { return "Sem clube no momento." }
+        if liveMatch != nil { return "Termine a partida antes de promover." }
+        if clubRoster.count >= Self.rosterLimit {
+            return "Elenco principal cheio (\(clubRoster.count)/\(Self.rosterLimit)): dispense ou venda alguém antes."
+        }
+        let extra = promotedWage(player) - player.contract.wage
+        if !wageCapAllows(extra: extra) {
+            let missing = wageBill + extra - wageCap
+            return "Faltam \(FootballFormat.money(missing)) de folga na folha para ele (salário novo de \(FootballFormat.money(promotedWage(player))) por temporada). Peça ampliação do teto na reunião com a diretoria, no Clube, ou reduza a folha."
+        }
+        return nil
     }
 
-    private func promotedWage(_ player: FootballPlayer) -> Int {
+    func promotedWage(_ player: FootballPlayer) -> Int {
         max(player.contract.wage, Int(Double(PlayerContract.wage(forValue: player.marketValue)) * 0.6 / 5_000) * 5_000)
     }
 
