@@ -130,6 +130,18 @@ final class FootballBettingTests: XCTestCase {
         XCTAssertEqual(career.world.betting.lossLimit, 100)
     }
 
+    /// Uma pausa nova só estende a atual: pedir uma menor não a encurta, e a aposta segue recusada com o motivo da pausa (PIL-01, lote 11).
+    func testSelfExclusionOnlyExtendsTheCurrentPause() {
+        var career = career()
+        career.selfExclude(days: 5)
+        let until = career.world.betting.selfExcludedUntilWorldDay
+        XCTAssertEqual(career.stakeBlockReason(20), "Autoexclusão ativa: você pediu uma pausa nas apostas.")
+        career.selfExclude(days: 1)
+        XCTAssertEqual(career.world.betting.selfExcludedUntilWorldDay, until, "Uma pausa menor não encurta a atual")
+        career.selfExclude(days: 9)
+        XCTAssertEqual(career.world.betting.selfExcludedUntilWorldDay, until + 4, "Uma pausa maior estende a atual")
+    }
+
     func testBetsSettleAgainstRealResultsAndPayCorrectly() throws {
         var career = career()
         let fixtures = career.bettingFixtures.filter { !$0.involves(0) }
