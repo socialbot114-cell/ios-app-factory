@@ -62,4 +62,22 @@ final class FootballBankOverviewTests: XCTestCase {
         XCTAssertEqual(career.bankOverview.monthsOfBreath ?? -1, 0.5, accuracy: 0.0001)
         XCTAssertEqual(career.bankOverview.risk, .critical)
     }
+
+    /// Entre um e três meses de fôlego pede atenção (BAN-07). O resultado é o mesmo com ou sem a projeção de fim de temporada.
+    func testBetweenOneAndThreeMonthsOfBreathNeedsWatch() {
+        var career = career()
+        career.transferBudget = 2_000_000
+        for matchDay in [1, 5, 9] { post(&career, matchDay: matchDay, amount: -1_000_000) }
+        XCTAssertEqual(career.bankOverview.monthsOfBreath ?? -1, 2, accuracy: 0.0001)
+        XCTAssertEqual(career.bankOverview.risk, .watch)
+    }
+
+    /// Exatamente um mês de fôlego ainda não é crítico: crítico é só abaixo de um mês.
+    func testExactlyOneMonthOfBreathIsWatchNotCritical() {
+        var career = career()
+        career.transferBudget = 1_000_000
+        post(&career, matchDay: 1, amount: -1_000_000)
+        XCTAssertEqual(career.bankOverview.monthsOfBreath ?? -1, 1, accuracy: 0.0001)
+        XCTAssertEqual(career.bankOverview.risk, .watch)
+    }
 }
