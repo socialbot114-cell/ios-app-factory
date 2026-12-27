@@ -33,4 +33,15 @@ final class FootballRoundProgressTests: XCTestCase {
         let snapshot = FootballRoundSnapshot(position: 2, cash: 500_000, objectiveProgress: nil)
         XCTAssertTrue(FootballRoundProgress(before: snapshot, after: snapshot).lines.isEmpty)
     }
+
+    /// A foto da rodada vem da posição e do caixa do clube; sem clube escolhido não há foto. A meta ainda não é medida pelo app (PIL-05, decisão pendente).
+    func testCareerSnapshotReadsPositionAndCash() throws {
+        XCTAssertNil(FootballCareer(seed: 7).captureRoundSnapshot(), "Sem clube escolhido não há foto da rodada")
+        var career = FootballCareer(seed: 7)
+        XCTAssertTrue(career.chooseClub(0))
+        let snapshot = try XCTUnwrap(career.captureRoundSnapshot())
+        XCTAssertEqual(snapshot.position, career.userPosition)
+        XCTAssertEqual(snapshot.cash, career.transferBudget)
+        XCTAssertNil(snapshot.objectiveProgress, "A meta da diretoria ainda não é medida pelo app (PIL-05)")
+    }
 }

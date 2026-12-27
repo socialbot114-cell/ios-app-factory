@@ -24,4 +24,15 @@ final class FootballMatchdayStepTests: XCTestCase {
     func testNothingPendingGivesNoStep() {
         XCTAssertNil(MatchdayStep.next(hasPendingPress: false, hasUserMatch: false, lineupWarnings: 0, canAdvanceWithoutPlaying: false))
     }
+
+    /// Semana com decisões pendentes abre o meio da semana antes da checagem da escalação (FLX-03).
+    func testMidweekComesBeforeTheLineupCheck() {
+        XCTAssertEqual(MatchdayStep.next(hasPendingPress: false, hasUserMatch: true, lineupWarnings: 2, canAdvanceWithoutPlaying: false, midweekWaiting: true), .midweek)
+    }
+
+    /// A coletiva continua na frente do meio da semana. Com jogo marcado e sem alertas, o passo é jogar, mesmo podendo avançar.
+    func testPressBeatsMidweekAndAMatchDayPlaysInsteadOfAdvancing() {
+        XCTAssertEqual(MatchdayStep.next(hasPendingPress: true, hasUserMatch: true, lineupWarnings: 0, canAdvanceWithoutPlaying: true, midweekWaiting: true), .press)
+        XCTAssertEqual(MatchdayStep.next(hasPendingPress: false, hasUserMatch: true, lineupWarnings: 0, canAdvanceWithoutPlaying: true, midweekWaiting: false), .play)
+    }
 }
