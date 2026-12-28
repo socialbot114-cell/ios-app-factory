@@ -212,7 +212,7 @@ Mesmo método, com leitura de `Rodada/FootballFantasyView.swift` (326 linhas) e 
 
 Achados:
 1. **Aberto, média.** Na Rodada Mágica, o detalhe da última rodada vem antes da escalação (`FootballFantasyView.swift:35-38`). Com resultado, são 11 linhas expansíveis antes de "Seu time dos sonhos" e de "Salvar time" (`:227-262`). A ação do dia fica abaixo da dobra. Sugestão: escalação antes do detalhe, ou o detalhe recolhido por padrão.
-2. **Aberto, baixa gravidade.** "Vender" bens e "Resgatar" investimento agem sem confirmação (`FootballCoachLifeView.swift:121`, `:167`), e "Desmarcar" um dia também (`FootballPersonalPlanView.swift:108`). Há consequência em dinheiro ou na agenda. "Comprar" já avisa quando não pode. Decisão sua.
+2. **Aberto, baixa gravidade.** "Vender" bens e "Resgatar" investimento agem sem confirmação (`FootballCoachLifeView.swift:121`, `:167`), e "Desmarcar" um dia também (`FootballPersonalPlanView.swift:108`). Há consequência em dinheiro ou na agenda. "Comprar" já avisa quando não pode. Decisão do agente (delegada): confirmação em "Vender" e "Resgatar" (`477cf9f`); "Desmarcar" segue sem confirmação.
 3. **Aberto, baixa gravidade.** O planejamento de dias fica depois da agenda do dia. Em telas pequenas, a primeira linha de dia fica abaixo da dobra. A agenda tem ações visíveis, então a tela passa em PIL-01.
 4. **Padrão a seguir.** Vários botões explicam o bloqueio: "Marcar" fica desabilitado com o conflito escrito acima, "Compartilhar no Chuteira" mostra o motivo embaixo, e as atividades bloqueadas avisam ao toque. Vale replicar no mercado e na academia.
 
@@ -338,7 +338,7 @@ Decisões:
 14. Lote 13, "Rebater" (`FootballPublicSphereViews.swift:138-140`): o botão mostra "aumenta a polêmica". Sem confirmação.
 15. Lote 13, respostas à crise (`FootballSocialView.swift:46-47`): sem confirmação. São urgentes e explicam o efeito no texto.
 
-Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT) e o item 4 (`16a1be8`, 27/dez, 22:49 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
+Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT), o item 4 (`16a1be8`, 27/dez, 22:49 BRT) e o item 5 de Vida (`477cf9f`, 27/dez, 23:48 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
 
 Ordem sugerida para implementar, do menor risco ao maior:
 (a) textos e rótulos (item 14);
