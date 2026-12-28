@@ -261,7 +261,7 @@ struct FootballBusinessView: View {
                     if let offer = business.agentOffers.first(where: { $0.id == id }), career.acceptAgentOffer(id) {
                         note = "Contratação fechada via \(offer.agentName)."
                     } else {
-                        onAlert("Sem caixa para a comissão.")
+                        onAlert(career.agentOfferBlockReason(id) ?? "Não deu para fechar a contratação agora.")
                     }
                 }
                 pendingAgentID = nil

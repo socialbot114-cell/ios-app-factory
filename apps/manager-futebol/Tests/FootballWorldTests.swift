@@ -352,6 +352,32 @@ final class FootballWorldTests: XCTestCase {
         XCTAssertTrue(career.world.business.agentOffers.isEmpty)
     }
 
+    /// Quando a contratação por empresário não fecha, a razão diz o motivo certo: caixa que não cobre a comissão,
+    /// oferta encerrada ou atleta que já tem clube. A mensagem não culpa o caixa em todo caso.
+    func testAgentOfferBlockReasonNamesTheFailure() throws {
+        var career = career()
+        career.transferBudget = 500_000_000
+        career.wageCap = 1_000_000_000
+        var found: AgentOffer?
+        for seed in 1...200 where found == nil {
+            var random = FootballRandom(seed: UInt64(seed))
+            career.world.business.agentOffers = []
+            career.generateAgentOffers(using: &random)
+            found = career.world.business.agentOffers.first { $0.agentFee > 0 }
+        }
+        let offer = try XCTUnwrap(found)
+        let target = try XCTUnwrap(career.player(offer.playerID))
+        XCTAssertNil(career.agentOfferBlockReason(offer.id))
+        XCTAssertEqual(career.agentOfferBlockReason(-7), "Essa oferta já encerrou.")
+        career.transferBudget = target.marketValue
+        XCTAssertEqual(career.agentOfferBlockReason(offer.id), "Caixa insuficiente para o valor do atleta e a comissão do empresário.")
+        XCTAssertFalse(career.acceptAgentOffer(offer.id))
+        let clubPlayer = try XCTUnwrap(career.clubRoster.first)
+        career.world.business.agentOffers = [AgentOffer(id: -7, playerID: clubPlayer.id, agentName: "Agente", discountedWage: 1,
+                                                        agentFee: 1, expiresWorldDay: career.worldDay + 5)]
+        XCTAssertEqual(career.agentOfferBlockReason(-7), "Atleta indisponível.")
+    }
+
     // MARK: - Missões
 
     func testQuestsTrackCountersPayRewardsAndRefresh() throws {

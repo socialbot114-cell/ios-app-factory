@@ -202,11 +202,22 @@ extension FootballCareer {
                  playerID: target.id, offerID: world.business.nextID - 1)
     }
 
+    /// Por que a contratação por empresário não fecha agora (nil quando fecha): primeiro o motivo da contratação
+    /// comum (clube do atleta, elenco, teto, transferência, caixa do valor); depois o caixa que inclui a comissão.
+    func agentOfferBlockReason(_ id: Int) -> String? {
+        guard let offer = world.business.agentOffers.first(where: { $0.id == id }) else { return "Essa oferta já encerrou." }
+        if let reason = signBlockReason(playerID: offer.playerID) { return reason }
+        guard let player = player(offer.playerID), transferBudget >= player.marketValue + offer.agentFee else {
+            return "Caixa insuficiente para o valor do atleta e a comissão do empresário."
+        }
+        return nil
+    }
+
     @discardableResult
     mutating func acceptAgentOffer(_ id: Int) -> Bool {
         guard let offerIndex = world.business.agentOffers.firstIndex(where: { $0.id == id }) else { return false }
         let offer = world.business.agentOffers[offerIndex]
-        guard let player = player(offer.playerID), player.teamID == nil, canSign(playerID: offer.playerID), transferBudget >= player.marketValue + offer.agentFee else { return false }
+        guard agentOfferBlockReason(id) == nil, let player = player(offer.playerID) else { return false }
         guard signPlayer(playerID: offer.playerID) else { return false }
         if let index = players.firstIndex(where: { $0.id == offer.playerID }) {
             players[index].contract.wage = offer.discountedWage
