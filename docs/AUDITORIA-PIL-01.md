@@ -32,7 +32,7 @@ Feita em 22/out/2026, 09:46 (Brasília), por leitura do código. Sem compilador 
 
 1. **Corrigido sem compilador.** As linhas de rotina do plano do dia dentro do Gestor não faziam nada. Verificado no código: `FootballDayPlanPanel` chamava `onNavigate(.manager)`, e o Gestor já é o app aberto, então `openApp` não mudava. Agora "Jogar", "Avançar o calendário", "Encerrar a temporada" e as linhas de preparação fazem a mesma ação do botão fixo: `onPlayLive`, `requestQuickSimulation`, `beginOffseason` e o elenco. Arquivos: `FootballDayPlanPanel.swift` e `FootballDashboardView.swift` (linha 137).
 2. **Corrigido sem compilador, exceto demitido.** Estados sem barra fixa (partida em andamento, temporada encerrada e entressafra) agora têm uma barra com a mesma ação do botão do painel. Demitido continua sem barra de propósito: "Aceitar" escolheria um dos três clubes pelo usuário. A tabela acima é de antes desta correção. Em partida em andamento, `Core/FootballMatchdayStep.swift:32` fala em uma "faixa de retomada", mas essa faixa não existe: a palavra só aparece no comentário. A barra fixa cobre esse caso; a faixa de retomada em `FootballHome.swift` continua sem ser criada.
-3. **Aberto.** Na tela de bloqueio, a ação de decisão fica dentro da rolagem, abaixo do relógio e da faixa de dias. Sugestão: pôr o primeiro item pendente acima da faixa de dias.
+3. **Feito, sem compilador (`66721d6`, 28/dez).** Na tela de bloqueio, a ação de decisão fica dentro da rolagem, abaixo do relógio e da faixa de dias. Sugestão: pôr o primeiro item pendente acima da faixa de dias.
 4. **Sem mudança.** No pré-jogo, o relógio começa sozinho e "Pausar" aparece depois do placar e da narração. "Sair" evita beco sem saída, então não há violação de PIL-01.
 
 ## Lote 2: mercado e academia
@@ -322,7 +322,7 @@ Critérios:
 - Layout: a ação principal aparece sem rolar, e nenhum conteúdo some.
 
 Decisões:
-1. Tela de bloqueio (achado 3 do início): o primeiro item pendente sobe acima da faixa de dias. Layout aceito.
+1. Tela de bloqueio (achado 3 do início): o primeiro item pendente sobe acima da faixa de dias. Layout aceito. Feito em `66721d6` (28/dez), sem compilador: sobe o bloco de pendências inteiro, não só o primeiro item, para o cabeçalho não ficar órfão.
 2. Lote 5, Mensagens (`FootballInboxView.swift:400-420`): "Listar para venda" e "Recusar" pedem confirmação, como "Aceitar" já pede.
 3. Lote 8, arcos (`FootballStoryArcPanel.swift:52`): sem confirmação. São escolhas de jogo, e o efeito tem de aparecer no texto da opção antes do toque (conferir na tela). O desfazer curto fica para o FLX-07.
 4. Lote 9, Metas (`FootballGoalsPanels.swift:20`): "Trocar por outra" pede confirmação, como já previsto no FLX-07.
@@ -338,7 +338,7 @@ Decisões:
 14. Lote 13, "Rebater" (`FootballPublicSphereViews.swift:138-140`): o botão mostra "aumenta a polêmica". Sem confirmação.
 15. Lote 13, respostas à crise (`FootballSocialView.swift:46-47`): sem confirmação. São urgentes e explicam o efeito no texto.
 
-Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT), o item 4 (`16a1be8`, 27/dez, 22:49 BRT), o item 5 de Vida (`477cf9f`, 27/dez, 23:48 BRT) e o item 9 de Palpite+ (`a3af771`, 28/dez, 00:48 BRT) e o item 12 de Negócios: programa social (`cb88e55`, 28/dez, 01:48 BRT) e dispensar gerente comercial (`9f14a93`, 28/dez, 02:48 BRT) e cancelar amistoso (`51710f1`, 28/dez, 03:49 BRT) e aceitar naming e empresário (`5ddf863`, 28/dez, 04:49 BRT); e o item 11, a faixa 'Decisões pendentes' (`9668cc6`, 28/dez, 05:48 BRT); e o item 13, a publicação da Chuteira (`d9a707e`, 28/dez, 06:48 BRT); e o item 6, a Marca com as propostas acima dos indicadores (`1fac5c7`, 28/dez, 07:48 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
+Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT), o item 4 (`16a1be8`, 27/dez, 22:49 BRT), o item 5 de Vida (`477cf9f`, 27/dez, 23:48 BRT) e o item 9 de Palpite+ (`a3af771`, 28/dez, 00:48 BRT) e o item 12 de Negócios: programa social (`cb88e55`, 28/dez, 01:48 BRT) e dispensar gerente comercial (`9f14a93`, 28/dez, 02:48 BRT) e cancelar amistoso (`51710f1`, 28/dez, 03:49 BRT) e aceitar naming e empresário (`5ddf863`, 28/dez, 04:49 BRT); e o item 11, a faixa 'Decisões pendentes' (`9668cc6`, 28/dez, 05:48 BRT); e o item 13, a publicação da Chuteira (`d9a707e`, 28/dez, 06:48 BRT); e o item 6, a Marca com as propostas acima dos indicadores (`1fac5c7`, 28/dez, 07:48 BRT); e o item 1, a tela de bloqueio com pendências acima da faixa de dias (`66721d6`, 28/dez, 08:48 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
 
 Ordem sugerida para implementar, do menor risco ao maior:
 (a) textos e rótulos (item 14);
