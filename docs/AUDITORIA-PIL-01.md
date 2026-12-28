@@ -332,19 +332,19 @@ Decisões:
 8. Lote 11, Palpite+, pausa (`FootballBettingView.swift:28-33`, `:159-180`): durante a pausa, odds e bilhete ficam desabilitados, com o motivo acima da lista. A tela passa a mostrar o que o Core já recusa.
 9. Lote 11, autoexclusão (`FootballCareer+Betting.swift:207-209`): "Pausa de 5, 10 ou 20 dias" pede confirmação com a data final e avisa que o prazo não encurta. A extensão já está corrigida no Core (`max`). Motivo: jogo responsável. Implementada em `a3af771` (28/dez).
 10. Lote 11 (fora do PIL-01) e lote 13: "Assinar" de TV, cota, contrato de imagem e patrocinador, "Lançar campanha" e "Aceitar" contrato de marca pedem confirmação. O FLX-07 já prevê TV e patrocínio; campanha e contrato de marca gastam caixa ou assumem publicações.
-11. Lote 12, Negócios (`FootballBusinessView.swift:21-29`): faixa "Decisões pendentes" no topo, com as propostas abertas; o resto em seções que se recolhem. Layout aceito.
+11. Lote 12, Negócios (`FootballBusinessView.swift:21-29`): faixa "Decisões pendentes" no topo, com as propostas abertas; o resto em seções que se recolhem. Layout aceito. Parcial: a faixa está em `9668cc6` (28/dez); faltam as seções que se recolhem, que mexem no botão `shop-upgrade` do teste 'business' e por isso pedem mudança de teste.
 12. Lote 12, Negócios, ações (`FootballCommercialDelegationView.swift:75`, `FootballBusinessDealsView.swift:130`, `FootballBusinessView.swift:100`): pedem confirmação "Aceitar" naming e proposta de empresário (compromisso de várias temporadas), "Dispensar" gerente comercial, "Cancelar" amistoso, e "Iniciar" e "Encerrar" programa social. "Ampliar" a loja não pede: o custo já está no botão. Implementada sem compilador: programa social em `cb88e55` (28/dez), dispensar o gerente comercial em `9f14a93` (28/dez), cancelar amistoso em `51710f1` (28/dez) e aceitar naming e empresário em `5ddf863` (28/dez).
 13. Lote 13, Chuteira (`FootballSocialView.swift:20-32`): a nova publicação sobe para logo depois dos números. "Publicar" fixo no rodapé fica para depois. Layout aceito.
 14. Lote 13, "Rebater" (`FootballPublicSphereViews.swift:138-140`): o botão mostra "aumenta a polêmica". Sem confirmação.
 15. Lote 13, respostas à crise (`FootballSocialView.swift:46-47`): sem confirmação. São urgentes e explicam o efeito no texto.
 
-Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT), o item 4 (`16a1be8`, 27/dez, 22:49 BRT), o item 5 de Vida (`477cf9f`, 27/dez, 23:48 BRT) e o item 9 de Palpite+ (`a3af771`, 28/dez, 00:48 BRT) e o item 12 de Negócios: programa social (`cb88e55`, 28/dez, 01:48 BRT) e dispensar gerente comercial (`9f14a93`, 28/dez, 02:48 BRT) e cancelar amistoso (`51710f1`, 28/dez, 03:49 BRT) e aceitar naming e empresário (`5ddf863`, 28/dez, 04:49 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
+Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT), o item 4 (`16a1be8`, 27/dez, 22:49 BRT), o item 5 de Vida (`477cf9f`, 27/dez, 23:48 BRT) e o item 9 de Palpite+ (`a3af771`, 28/dez, 00:48 BRT) e o item 12 de Negócios: programa social (`cb88e55`, 28/dez, 01:48 BRT) e dispensar gerente comercial (`9f14a93`, 28/dez, 02:48 BRT) e cancelar amistoso (`51710f1`, 28/dez, 03:49 BRT) e aceitar naming e empresário (`5ddf863`, 28/dez, 04:49 BRT); e o item 11, a faixa 'Decisões pendentes' (`9668cc6`, 28/dez, 05:48 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
 
 Ordem sugerida para implementar, do menor risco ao maior:
 (a) textos e rótulos (item 14);
 (b) confirmações com o padrão que já existe em Mensagens (itens 2, 4, 5, 9, 10 e 12);
 (c) reordenação de layout (itens 1, 6 e 13);
 (d) barra fixa e estados desabilitados (itens 7 e 8);
-(e) faixa "Decisões pendentes" (item 11).
+(e) faixa "Decisões pendentes" (item 11): feita em `9668cc6`, sem compilador; faltam as seções que se recolhem.
 
 Antes de cada mudança, conferir se algum teste de UI toca a ação (busca em `UITests/`), porque uma confirmação nova quebra um teste que espera o efeito imediato.
