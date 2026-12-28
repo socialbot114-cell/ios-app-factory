@@ -19,6 +19,7 @@ struct FootballSocialView: View {
                               symbol: social.verified ? "checkmark.seal.fill" : "person.2.fill", tint: .pink)
                 FactoryMetric(label: "Polêmica", value: "\(social.controversy)", symbol: "flame.fill", tint: social.controversy >= 60 ? .red : .orange)
             }
+            FootballComposeDraftPanel(career: $career, onAlert: onAlert) { lastNote = $0 }
             SocialStoriesRow(stories: career.storyItems())
             Button { onOpenApp(.messages) } label: {
                 Label("Mensagens diretas", systemImage: "paperplane.fill").frame(maxWidth: .infinity)
@@ -29,7 +30,6 @@ struct FootballSocialView: View {
             if let lastNote {
                 Label(lastNote, systemImage: "bubble.left.fill").font(.subheadline.weight(.medium)).foregroundStyle(FootballTheme.accent)
             }
-            FootballComposeDraftPanel(career: $career, onAlert: onAlert) { lastNote = $0 }
             brandPanel
             feedPanel
             FootballPublicSpherePanel(career: career)
