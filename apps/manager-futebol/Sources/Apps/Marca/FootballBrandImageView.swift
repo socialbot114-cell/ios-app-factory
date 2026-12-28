@@ -7,9 +7,9 @@ struct FootballBrandHub: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            FootballBrandIndicatorsPanel(career: career)
             FootballCampaignBriefPanel(career: $career, onAlert: onAlert)
             FootballImageContractPanel(career: $career, onAlert: onAlert)
+            FootballBrandIndicatorsPanel(career: career)
         }
     }
 }
