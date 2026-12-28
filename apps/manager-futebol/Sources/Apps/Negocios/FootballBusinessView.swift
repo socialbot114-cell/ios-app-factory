@@ -8,6 +8,9 @@ struct FootballBusinessView: View {
     @State private var note: String?
     /// Programa social à espera de confirmação: começar cobra o custo ao longo da temporada; encerrar não devolve o pago.
     @State private var pendingProgram: CommunityProgram?
+    /// Proposta de naming e proposta de empresário à espera de confirmação: aceitar troca o nome do estádio ou contrata um jogador livre.
+    @State private var pendingNamingID: Int?
+    @State private var pendingAgentID: Int?
 
     private var business: BusinessState { career.world.business }
 
@@ -79,9 +82,7 @@ struct FootballBusinessView: View {
                         Text("Humor da torcida −\(FootballCareer.namingMoodCost)").font(.caption2).foregroundStyle(.orange)
                     }
                     Spacer()
-                    Button("Aceitar") {
-                        if career.acceptNamingOffer(offer.id) { note = "Novo nome do estádio: \(offer.stadiumName)." }
-                    }
+                    Button("Aceitar") { pendingNamingID = offer.id }
                     .buttonStyle(.borderedProminent).font(.caption.weight(.bold))
                 }
             }
@@ -89,6 +90,28 @@ struct FootballBusinessView: View {
                 Text("Propostas de naming rights chegam no começo da temporada, conforme o prestígio do clube.").font(.caption).foregroundStyle(.secondary)
             }
         }
+        .confirmationDialog(namingTitle, isPresented: Binding(get: { pendingNamingID != nil }, set: { if !$0 { pendingNamingID = nil } }), titleVisibility: .visible) {
+            Button("Aceitar naming") {
+                if let id = pendingNamingID, let offer = business.namingOffers.first(where: { $0.id == id }), career.acceptNamingOffer(id) {
+                    note = "Novo nome do estádio: \(offer.stadiumName)."
+                }
+                pendingNamingID = nil
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text(namingMessage)
+        }
+    }
+
+    private var namingTitle: String {
+        guard let id = pendingNamingID, let offer = business.namingOffers.first(where: { $0.id == id }) else { return "" }
+        return "Aceitar \(offer.stadiumName) como nome do estádio?"
+    }
+
+    /// Naming troca o nome do estádio: o patrocinador paga por temporada e a torcida perde humor.
+    private var namingMessage: String {
+        guard let id = pendingNamingID, let offer = business.namingOffers.first(where: { $0.id == id }) else { return "" }
+        return "\(offer.sponsor) paga \(FootballFormat.money(offer.perSeason)) por temporada, por \(offer.seasons) temporadas. O humor da torcida cai \(FootballCareer.namingMoodCost) pontos."
     }
 
     /// Texto do diálogo de programa social: quem começa paga o custo da temporada; quem encerra para o rendimento.
@@ -191,7 +214,7 @@ struct FootballBusinessView: View {
     private var agentsPanel: some View {
         FactoryPanel(title: "Propostas de empresários", systemImage: "briefcase.fill") {
             if business.agentOffers.isEmpty {
-                Text("Empresários oferecem renovações com desconto no salário em troca de uma comissão.").font(.subheadline).foregroundStyle(.secondary)
+                Text("Empresários oferecem jogadores livres com salário menor, em troca de uma comissão. Contratar paga o valor de mercado e a comissão.").font(.subheadline).foregroundStyle(.secondary)
             }
             ForEach(business.agentOffers) { offer in
                 if let athlete = career.player(offer.playerID) {
@@ -202,13 +225,37 @@ struct FootballBusinessView: View {
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Button("Aceitar") {
-                            if career.acceptAgentOffer(offer.id) { note = "Renovação fechada via \(offer.agentName)." } else { onAlert("Sem caixa para a comissão.") }
-                        }
+                        Button("Aceitar") { pendingAgentID = offer.id }
                         .buttonStyle(.borderedProminent).font(.caption.weight(.bold))
                     }
                 }
             }
         }
+        .confirmationDialog(agentTitle, isPresented: Binding(get: { pendingAgentID != nil }, set: { if !$0 { pendingAgentID = nil } }), titleVisibility: .visible) {
+            Button("Contratar e pagar comissão") {
+                if let id = pendingAgentID {
+                    if let offer = business.agentOffers.first(where: { $0.id == id }), career.acceptAgentOffer(id) {
+                        note = "Contratação fechada via \(offer.agentName)."
+                    } else {
+                        onAlert("Sem caixa para a comissão.")
+                    }
+                }
+                pendingAgentID = nil
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text(agentMessage)
+        }
+    }
+
+    private var agentTitle: String {
+        guard let id = pendingAgentID, let offer = business.agentOffers.first(where: { $0.id == id }), let athlete = career.player(offer.playerID) else { return "" }
+        return "Contratar \(athlete.name)?"
+    }
+
+    /// Contratar paga o valor de mercado do jogador e a comissão, e fixa o salário com desconto; sem caixa, nada acontece.
+    private var agentMessage: String {
+        guard let id = pendingAgentID, let offer = business.agentOffers.first(where: { $0.id == id }), let athlete = career.player(offer.playerID) else { return "" }
+        return "Paga \(FootballFormat.money(athlete.marketValue)) pelo jogador e \(FootballFormat.money(offer.agentFee)) de comissão a \(offer.agentName). Salário passa a \(FootballFormat.money(offer.discountedWage)). Se o caixa, o elenco ou o teto salarial não permitirem, nada acontece."
     }
 }
