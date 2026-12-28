@@ -25,6 +25,7 @@ struct FootballBusinessView: View {
             if let note {
                 Label(note, systemImage: "checkmark.circle.fill").font(.subheadline.weight(.medium)).foregroundStyle(FootballTheme.accent)
             }
+            pendingDecisionsStrip
             shopPanel
             FootballCollectionProjectPanel(career: $career, onAlert: onAlert)
             FootballCommercialDelegationPanel(career: $career)
@@ -112,6 +113,29 @@ struct FootballBusinessView: View {
     private var namingMessage: String {
         guard let id = pendingNamingID, let offer = business.namingOffers.first(where: { $0.id == id }) else { return "" }
         return "\(offer.sponsor) paga \(FootballFormat.money(offer.perSeason)) por temporada, por \(offer.seasons) temporadas. O humor da torcida cai \(FootballCareer.namingMoodCost) pontos."
+    }
+
+    private var pendingDecisionCount: Int { business.namingOffers.count + business.agentOffers.count }
+
+    /// Faixa "Decisões pendentes" no topo: lista as propostas abertas; os botões ficam nos painéis de cada uma.
+    /// O empresário mostra até quando vale, porque a proposta some quando o prazo passa (generateAgentOffers).
+    @ViewBuilder
+    private var pendingDecisionsStrip: some View {
+        if pendingDecisionCount > 0 {
+            FactoryPanel(title: "Decisões pendentes · \(pendingDecisionCount)", systemImage: "exclamationmark.circle.fill") {
+                ForEach(business.namingOffers) { offer in
+                    Label("Naming: \(offer.stadiumName) · \(offer.sponsor), \(FootballFormat.money(offer.perSeason))/temporada", systemImage: "building.columns.fill")
+                        .font(.caption)
+                }
+                ForEach(business.agentOffers) { offer in
+                    if let athlete = career.player(offer.playerID) {
+                        Label("Empresário \(offer.agentName): \(athlete.name), salário \(FootballFormat.money(offer.discountedWage)), vale até \(career.shortDate(worldDay: offer.expiresWorldDay))", systemImage: "briefcase.fill")
+                            .font(.caption)
+                    }
+                }
+            }
+            .accessibilityIdentifier("pending-decisions")
+        }
     }
 
     /// Texto do diálogo de programa social: quem começa paga o custo da temporada; quem encerra para o rendimento.
