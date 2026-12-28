@@ -7,6 +7,14 @@ struct FootballCoachLifeView: View {
     let onAlert: (String) -> Void
     @State private var lastResult: String?
     @State private var investAmount = 50_000
+    /// Venda de bem ou resgate de investimento à espera de confirmação: mexe em dinheiro e não tem desfazer.
+    @State private var pendingMoneyMove: PendingMoneyMove?
+
+    /// A conta de venda é a mesma de `FootballCareer.sellAsset` (70% do preço do bem).
+    private enum PendingMoneyMove {
+        case sell(assetID: Int, title: String, amount: Int)
+        case withdraw(investmentID: Int, title: String, amount: Int)
+    }
 
     private var coach: CoachProfile { career.world.coach }
 
@@ -65,6 +73,49 @@ struct FootballCoachLifeView: View {
         }
         .factoryPage()
         .navigationTitle("Vida do treinador")
+        .confirmationDialog(moneyMoveTitle, isPresented: Binding(get: { pendingMoneyMove != nil }, set: { if !$0 { pendingMoneyMove = nil } }), titleVisibility: .visible) {
+            Button(moneyMoveButton) {
+                if let move = pendingMoneyMove {
+                    switch move {
+                    case .sell(let assetID, _, _):
+                        _ = career.sellAsset(id: assetID)
+                    case .withdraw(let investmentID, _, _):
+                        _ = career.withdrawInvestment(id: investmentID)
+                    }
+                }
+                pendingMoneyMove = nil
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text(moneyMoveMessage)
+        }
+    }
+
+    /// Texto do diálogo de venda ou resgate: título, botão de confirmação e quanto volta ao caixa pessoal.
+    private var moneyMoveTitle: String {
+        guard let move = pendingMoneyMove else { return "" }
+        switch move {
+        case .sell(_, let title, _): return "Vender \(title)?"
+        case .withdraw(_, let title, _): return "Resgatar \(title)?"
+        }
+    }
+
+    private var moneyMoveButton: String {
+        guard let move = pendingMoneyMove else { return "" }
+        switch move {
+        case .sell: return "Vender bem"
+        case .withdraw: return "Resgatar investimento"
+        }
+    }
+
+    private var moneyMoveMessage: String {
+        guard let move = pendingMoneyMove else { return "" }
+        switch move {
+        case .sell(_, let title, let amount):
+            return "\(title) sai da sua lista e \(FootballFormat.money(amount)) entram no caixa pessoal."
+        case .withdraw(_, _, let amount):
+            return "\(FootballFormat.money(amount)) voltam ao caixa pessoal e o investimento sai da carteira."
+        }
     }
 
     private func gauge(_ title: String, _ value: Int, good: Bool) -> some View {
@@ -120,7 +171,7 @@ struct FootballCoachLifeView: View {
                     }
                     Spacer()
                     if let owned {
-                        Button("Vender") { career.sellAsset(id: owned.id) }.buttonStyle(FootballSecondaryButtonStyle()).font(.caption.weight(.bold))
+                        Button("Vender") { pendingMoneyMove = .sell(assetID: owned.id, title: kind.title, amount: Int(Double(kind.price) * 0.7)) }.buttonStyle(FootballSecondaryButtonStyle()).font(.caption.weight(.bold))
                     } else {
                         Button("Comprar") {
                             if !career.buyAsset(kind) { onAlert(career.canBuyAsset(kind) ?? "Compra indisponível.") }
@@ -166,7 +217,7 @@ struct FootballCoachLifeView: View {
                             .font(.caption).foregroundStyle(delta >= 0 ? .green : .red)
                     }
                     Spacer()
-                    Button("Resgatar") { career.withdrawInvestment(id: investment.id) }.buttonStyle(FootballSecondaryButtonStyle()).font(.caption.weight(.bold))
+                    Button("Resgatar") { pendingMoneyMove = .withdraw(investmentID: investment.id, title: investment.kind.title, amount: investment.value) }.buttonStyle(FootballSecondaryButtonStyle()).font(.caption.weight(.bold))
                 }
             }
         }
