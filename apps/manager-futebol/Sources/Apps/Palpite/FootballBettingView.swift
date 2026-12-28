@@ -45,6 +45,10 @@ struct FootballBettingView: View {
             }
         }
         .factoryPage()
+        // Bilhete fixo embaixo da tela (decisão 7 da auditoria PIL-01): o total e a confirmação ficam à vista sem rolar.
+        .safeAreaInset(edge: .bottom) {
+            if !legs.isEmpty { slipBar }
+        }
         .navigationTitle("Palpite+")
         .onAppear {
             guard !didLoadDraft else { return }
@@ -210,9 +214,42 @@ struct FootballBettingView: View {
 
     // MARK: Bilhete
 
+    /// Aposta do bilhete: o passo da tela limitado ao mínimo e ao teto do caixa.
+    private var slipStake: Int {
+        min(max(stake, FootballCareer.betMinimum), max(FootballCareer.betMinimum, career.maxStake))
+    }
+
+    /// Barra fixa com o bilhete (decisão 7 da auditoria PIL-01), no padrão da barra do Gestor. O botão da barra tem
+    /// outro identificador; o do painel segue como `place-bet`, que o teste de Palpite+ usa.
+    private var slipBar: some View {
+        HStack(spacing: 12) {
+            Text("Bilhete (\(legs.count))")
+                .font(.subheadline.weight(.bold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button { confirmSlip(slipStake) } label: {
+                Label("Confirmar", systemImage: "checkmark.circle.fill")
+            }
+            .buttonStyle(FactoryPrimaryButtonStyle())
+            .accessibilityIdentifier("bet-bar-confirm")
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial)
+    }
+
+    /// Confirma o bilhete com a aposta dada: valida pelas regras do Core, faz a aposta e limpa as seleções.
+    private func confirmSlip(_ amount: Int) {
+        if let reason = career.betBlockReason(stake: amount, legs: legs) {
+            onAlert(reason)
+        } else if career.placeBet(stake: amount, legs: legs) != nil {
+            note = "Bilhete feito! Resultado depois dos jogos."
+            legs = []
+        }
+    }
+
     private var slipPanel: some View {
         let totalOdds = legs.reduce(1.0) { $0 * $1.odds }
-        let clamped = min(max(stake, FootballCareer.betMinimum), max(FootballCareer.betMinimum, career.maxStake))
+        let clamped = slipStake
         return FactoryPanel(title: legs.count > 1 ? "Múltipla (\(legs.count))" : "Bilhete", systemImage: "ticket.fill") {
             ForEach(legs) { leg in
                 HStack {
@@ -235,14 +272,7 @@ struct FootballBettingView: View {
                 Spacer()
                 Text("\(Int(Double(clamped) * totalOdds)) fichas").font(.subheadline.weight(.bold).monospacedDigit()).foregroundStyle(.green)
             }
-            Button {
-                if let reason = career.betBlockReason(stake: clamped, legs: legs) {
-                    onAlert(reason)
-                } else if career.placeBet(stake: clamped, legs: legs) != nil {
-                    note = "Bilhete feito! Resultado depois dos jogos."
-                    legs = []
-                }
-            } label: {
+            Button { confirmSlip(clamped) } label: {
                 Label("Confirmar palpite", systemImage: "checkmark.circle.fill")
             }
             .buttonStyle(FactoryPrimaryButtonStyle())
