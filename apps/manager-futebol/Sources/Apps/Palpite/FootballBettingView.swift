@@ -182,10 +182,12 @@ struct FootballBettingView: View {
             }
             .frame(maxWidth: compact ? 70 : .infinity, minHeight: 40)
             .background(selected ? Color.purple : Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .opacity(blocked ? 0.35 : 1)
+            .opacity(blocked || career.isSelfExcluded ? 0.35 : 1)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // Pausa de apostas (decisão 8 da auditoria PIL-01): as odds ficam desabilitadas; o motivo aparece no topo.
+        .disabled(career.isSelfExcluded)
         .accessibilityLabel("\(option.leg.description), cotação \(String(format: "%.2f", option.leg.odds))")
         .accessibilityIdentifier("odd-\(option.leg.id)")
     }
@@ -230,6 +232,7 @@ struct FootballBettingView: View {
                 Label("Confirmar", systemImage: "checkmark.circle.fill")
             }
             .buttonStyle(FactoryPrimaryButtonStyle())
+            .disabled(career.isSelfExcluded)
             .accessibilityIdentifier("bet-bar-confirm")
         }
         .padding(.horizontal, 20)
@@ -262,6 +265,7 @@ struct FootballBettingView: View {
             Divider()
             Stepper("Aposta: \(clamped) fichas", value: $stake, in: FootballCareer.betMinimum...max(FootballCareer.betMinimum, career.maxStake), step: 10)
                 .font(.subheadline)
+                .disabled(career.isSelfExcluded)
             HStack {
                 Text("Cotação total").font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -276,6 +280,7 @@ struct FootballBettingView: View {
                 Label("Confirmar palpite", systemImage: "checkmark.circle.fill")
             }
             .buttonStyle(FactoryPrimaryButtonStyle())
+            .disabled(career.isSelfExcluded)
             .accessibilityIdentifier("place-bet")
         }
     }
