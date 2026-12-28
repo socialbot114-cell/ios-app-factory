@@ -196,7 +196,7 @@ Achados:
 2. **Corrigido sem compilador.** "Destacar no perfil" ficava habilitado com o limite de destaques cheio, e o toque não fazia nada, porque `setHighlight` devolve falso. A dica abaixo já explicava, mas o botão parecia funcionar. Agora fica desabilitado nesse caso (`FootballLegacyPanels.swift`, `FootballTrophyDetailView`).
 3. **Corrigido sem compilador.** "Recusar" num pedido que já não estava aberto deixava o aviso em branco, porque a resposta era nula. Agora mostra "Este pedido já não está aberto." (`FootballContactRelationsView.swift:45`).
 4. **Aberto, baixa gravidade.** A Loja não tem ação nenhuma. É vitrine sem compra nesta versão, de propósito. Quando a compra for ligada, a ação principal precisa ficar no topo do cartão.
-5. **Aberto, baixa gravidade.** "Trocar por outra" troca uma meta sem confirmação (`FootballGoalsPanels.swift:20`). Decisão sua: pedir confirmação ou não.
+5. **Aberto, baixa gravidade.** "Trocar por outra" troca uma meta sem confirmação (`FootballGoalsPanels.swift:20`). Decisão do agente (delegada): pedir confirmação, implementada em `16a1be8`.
 
 ## Lote 10: rodada mágica e vida do treinador
 
@@ -338,7 +338,7 @@ Decisões:
 14. Lote 13, "Rebater" (`FootballPublicSphereViews.swift:138-140`): o botão mostra "aumenta a polêmica". Sem confirmação.
 15. Lote 13, respostas à crise (`FootballSocialView.swift:46-47`): sem confirmação. São urgentes e explicam o efeito no texto.
 
-Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
+Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT) e o item 4 (`16a1be8`, 27/dez, 22:49 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
 
 Ordem sugerida para implementar, do menor risco ao maior:
 (a) textos e rótulos (item 14);
