@@ -83,6 +83,7 @@ struct PhoneLockScreen: View {
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: 16) {
                         clockBlock
+                        if settled { nightDigest.transition(.move(edge: .bottom).combined(with: .opacity)) }
                         if transition != nil { dayStrip }
                         if settled { widgets.transition(.move(edge: .bottom).combined(with: .opacity)) }
                     }
@@ -189,7 +190,6 @@ struct PhoneLockScreen: View {
     private var widgets: some View {
         VStack(spacing: 10) {
             if let fixture = resultFixture { resultWidget(fixture) }
-            nightDigest
             nextMatchWidget
             countersWidget
             tipCard
