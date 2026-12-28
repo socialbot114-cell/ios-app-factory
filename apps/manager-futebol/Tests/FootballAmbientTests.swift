@@ -67,4 +67,35 @@ final class FootballAmbientTests: XCTestCase {
         XCTAssertEqual(decoded, summary)
         XCTAssertEqual(decoded.coachName, "Marina")
     }
+
+    func testSponsorAdsUseTheCareersBrandsWhenThereAreSponsors() {
+        var career = FootballCareer(seed: 7)
+        career.signSponsor(SponsorOffer(id: 1, sponsor: "Bancorte", fixedPerSeason: 10_000, bonusPerWin: 0, titleBonus: 0, seasons: 1, profile: "Seguro"))
+        let context = career.ambientContext
+        XCTAssertEqual(context.sponsors, ["Bancorte"])
+        let poolBrands = Set(AmbientFeed.pool.filter { $0.kind == .sponsor }.map(\.title))
+        var sawSponsor = false
+        for offset in 0..<40 {
+            let batch = AmbientFeed.batch(at: Date(timeIntervalSince1970: Double(offset) * 90), context: context)
+            for notice in batch where notice.kind == .sponsor {
+                sawSponsor = true
+                XCTAssertEqual(notice.title, "Bancorte")
+                XCTAssertFalse(poolBrands.contains(notice.title))
+            }
+        }
+        XCTAssertTrue(sawSponsor)
+    }
+
+    func testSponsorAdsKeepThePoolBrandsWithoutSponsors() {
+        let poolBrands = Set(AmbientFeed.pool.filter { $0.kind == .sponsor }.map(\.title))
+        var sawSponsor = false
+        for offset in 0..<40 {
+            let batch = AmbientFeed.batch(at: Date(timeIntervalSince1970: Double(offset) * 90), context: AmbientContext())
+            for notice in batch where notice.kind == .sponsor {
+                sawSponsor = true
+                XCTAssertTrue(poolBrands.contains(notice.title))
+            }
+        }
+        XCTAssertTrue(sawSponsor)
+    }
 }

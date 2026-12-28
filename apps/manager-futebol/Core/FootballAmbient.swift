@@ -32,6 +32,8 @@ struct AmbientNotice: Identifiable {
 struct AmbientContext: Equatable {
     var lastResult: FootballResult? = nil
     var lowCash = false
+    /// Marcas fictícias dos patrocinadores da carreira: os anúncios de ambiente do celular do jogo usam esses nomes.
+    var sponsors: [String] = []
 
     var moods: [AmbientNotice.Mood] {
         var result: [AmbientNotice.Mood] = []
@@ -49,7 +51,8 @@ struct AmbientContext: Equatable {
 extension FootballCareer {
     var ambientContext: AmbientContext {
         let result = selectedClubID.flatMap { latestUserFixture?.result(for: $0) }
-        return AmbientContext(lastResult: result, lowCash: selectedClubID != nil && transferBudget < 0)
+        return AmbientContext(lastResult: result, lowCash: selectedClubID != nil && transferBudget < 0,
+                              sponsors: visibleSponsors.map(\.name))
     }
 }
 
@@ -146,6 +149,23 @@ enum AmbientFeed {
             let notice = pool[index]
             if notice.mood == nil, used.insert(notice.kind).inserted { result.append(notice) }
         }
+        // Com patrocinadores na carreira, o anúncio usa a marca de um deles, com uma frase genérica. Segue sem efeito no jogo.
+        let brands = context?.sponsors ?? []
+        if !brands.isEmpty {
+            result = result.map { (notice: AmbientNotice) -> AmbientNotice in
+                guard notice.kind == .sponsor else { return notice }
+                return AmbientNotice(id: notice.id, kind: notice.kind, app: notice.app, symbol: notice.symbol, tint: notice.tint,
+                                     title: brands[notice.id % brands.count], body: sponsorLines[notice.id % sponsorLines.count],
+                                     hidden: notice.hidden, mood: notice.mood)
+            }
+        }
         return result
     }
+
+    /// Frases genéricas para os anúncios com a marca de um patrocinador da carreira (as frases da lista falam de produtos específicos).
+    static let sponsorLines = [
+        "Promoção da semana: confira antes do próximo jogo.",
+        "Oferta exclusiva para torcedores nesta rodada.",
+        "Sorteio de ingressos para quem compra pelo app.",
+    ]
 }
