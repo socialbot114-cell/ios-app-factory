@@ -95,6 +95,8 @@ struct FootballFriendlyAgendaPanel: View {
     let onAlert: (String) -> Void
     @State private var opponent: Int = -1
     @State private var home = true
+    /// Amistoso à espera de confirmação: cancelar tira o jogo da agenda, e isso não volta.
+    @State private var pendingFriendlyID: Int?
 
     var body: some View {
         FactoryPanel(title: "Agenda de amistosos", systemImage: "calendar.badge.plus") {
@@ -127,7 +129,7 @@ struct FootballFriendlyAgendaPanel: View {
                     Text("Dia \(friendly.matchDay + 1) · \(FootballSeason.teamName(friendly.opponentID))").font(.caption)
                     Spacer()
                     if friendly.status == .scheduled {
-                        Button("Cancelar", role: .destructive) { career.cancelFriendly(friendly.id) }.font(.caption2)
+                        Button("Cancelar", role: .destructive) { pendingFriendlyID = friendly.id }.font(.caption2)
                     } else {
                         Text(friendly.result).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
                     }
@@ -143,5 +145,22 @@ struct FootballFriendlyAgendaPanel: View {
             }
         }
         .accessibilityIdentifier("friendly-agenda")
+        .confirmationDialog("Cancelar este amistoso?", isPresented: Binding(get: { pendingFriendlyID != nil }, set: { if !$0 { pendingFriendlyID = nil } }), titleVisibility: .visible) {
+            Button("Cancelar amistoso", role: .destructive) {
+                if let id = pendingFriendlyID { career.cancelFriendly(id) }
+                pendingFriendlyID = nil
+            }
+            Button("Manter amistoso", role: .cancel) { }
+        } message: {
+            Text(friendlyMessage)
+        }
+    }
+
+    /// Texto do diálogo de cancelamento: o jogo sai da agenda e não volta; a receita prevista não entra.
+    private var friendlyMessage: String {
+        guard let id = pendingFriendlyID, let friendly = career.deals.friendlies.first(where: { $0.id == id }) else {
+            return "O jogo sai da agenda e não volta."
+        }
+        return "O jogo contra \(FootballSeason.teamName(friendly.opponentID)), no dia \(friendly.matchDay + 1), sai da agenda e não volta. A receita prevista não entra."
     }
 }
