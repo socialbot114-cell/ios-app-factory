@@ -330,7 +330,7 @@ Decisões:
 6. Lote 11, Marca (`FootballGrowthView.swift:13-21`): as propostas (TV, cotas e contrato de imagem) sobem para logo abaixo da pressão; os indicadores vêm depois. Layout aceito.
 7. Lote 11, Palpite+ (`FootballBettingView.swift:34-35`, `:206-242`): barra fixa no rodapé com "Bilhete (N) · Confirmar", no padrão da barra do Gestor. Layout aceito.
 8. Lote 11, Palpite+, pausa (`FootballBettingView.swift:28-33`, `:159-180`): durante a pausa, odds e bilhete ficam desabilitados, com o motivo acima da lista. A tela passa a mostrar o que o Core já recusa.
-9. Lote 11, autoexclusão (`FootballCareer+Betting.swift:207-209`): "Pausa de 5, 10 ou 20 dias" pede confirmação com a data final e avisa que o prazo não encurta. A extensão já está corrigida no Core (`max`). Motivo: jogo responsável.
+9. Lote 11, autoexclusão (`FootballCareer+Betting.swift:207-209`): "Pausa de 5, 10 ou 20 dias" pede confirmação com a data final e avisa que o prazo não encurta. A extensão já está corrigida no Core (`max`). Motivo: jogo responsável. Implementada em `a3af771` (28/dez).
 10. Lote 11 (fora do PIL-01) e lote 13: "Assinar" de TV, cota, contrato de imagem e patrocinador, "Lançar campanha" e "Aceitar" contrato de marca pedem confirmação. O FLX-07 já prevê TV e patrocínio; campanha e contrato de marca gastam caixa ou assumem publicações.
 11. Lote 12, Negócios (`FootballBusinessView.swift:21-29`): faixa "Decisões pendentes" no topo, com as propostas abertas; o resto em seções que se recolhem. Layout aceito.
 12. Lote 12, Negócios, ações (`FootballCommercialDelegationView.swift:75`, `FootballBusinessDealsView.swift:130`, `FootballBusinessView.swift:100`): pedem confirmação "Aceitar" naming e proposta de empresário (compromisso de várias temporadas), "Dispensar" gerente comercial, "Cancelar" amistoso, e "Iniciar" e "Encerrar" programa social. "Ampliar" a loja não pede: o custo já está no botão.
@@ -338,7 +338,7 @@ Decisões:
 14. Lote 13, "Rebater" (`FootballPublicSphereViews.swift:138-140`): o botão mostra "aumenta a polêmica". Sem confirmação.
 15. Lote 13, respostas à crise (`FootballSocialView.swift:46-47`): sem confirmação. São urgentes e explicam o efeito no texto.
 
-Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT), o item 4 (`16a1be8`, 27/dez, 22:49 BRT) e o item 5 de Vida (`477cf9f`, 27/dez, 23:48 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
+Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT), o item 4 (`16a1be8`, 27/dez, 22:49 BRT), o item 5 de Vida (`477cf9f`, 27/dez, 23:48 BRT) e o item 9 de Palpite+ (`a3af771`, 28/dez, 00:48 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
 
 Ordem sugerida para implementar, do menor risco ao maior:
 (a) textos e rótulos (item 14);
