@@ -338,6 +338,8 @@ Decisões:
 14. Lote 13, "Rebater" (`FootballPublicSphereViews.swift:138-140`): o botão mostra "aumenta a polêmica". Sem confirmação.
 15. Lote 13, respostas à crise (`FootballSocialView.swift:46-47`): sem confirmação. São urgentes e explicam o efeito no texto.
 
+Estado: os itens 2 e 14 estão implementados sem compilador (`d094f80`, 27/dez, 21:50 BRT); o V ainda não rodou sobre eles. Os demais estão a fazer.
+
 Ordem sugerida para implementar, do menor risco ao maior:
 (a) textos e rótulos (item 14);
 (b) confirmações com o padrão que já existe em Mensagens (itens 2, 4, 5, 9, 10 e 12);
