@@ -30,6 +30,27 @@ final class FootballVictoryTests: XCTestCase {
         XCTAssertEqual(VictoryTier.regular.headline, "VITÓRIA")
     }
 
+    /// A manchete de goleada só aparece com saldo de três gols ou mais; com saldo de dois, nunca (ANI-03).
+    func testGoleadaHeadlineNeedsAThreeGoalMargin() {
+        let goleada: Set<String> = [
+            "Aurora FC atropela o Monte Verde: 4 × 1",
+            "Goleada! Aurora FC passa o rolo no Monte Verde",
+            "Show do Aurora FC: 4 × 1 sobre o Monte Verde",
+        ]
+        let threeGoals = (0...2).map { seed in
+            FootballHeadline.make(club: "Aurora FC", opponent: "Monte Verde", userGoals: 4, rivalGoals: 1,
+                                  isDerby: false, cameFromBehind: false, isCup: false, seed: seed)
+        }
+        XCTAssertEqual(Set(threeGoals), goleada)
+        let twoGoals = (0...2).map { seed in
+            FootballHeadline.make(club: "Aurora FC", opponent: "Monte Verde", userGoals: 3, rivalGoals: 1,
+                                  isDerby: false, cameFromBehind: false, isCup: false, seed: seed)
+        }
+        for headline in twoGoals {
+            XCTAssertFalse(goleada.contains(headline), "saldo de dois gols não é goleada: \(headline)")
+        }
+    }
+
     /// A virada vem da ordem dos gols: o clube esteve atrás em algum momento.
     func testWasBehindFollowsTheGoalOrder() {
         XCTAssertFalse(FootballVictory.wasBehind(scorers: []))
