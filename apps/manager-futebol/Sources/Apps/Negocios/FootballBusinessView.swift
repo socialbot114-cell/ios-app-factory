@@ -6,6 +6,8 @@ struct FootballBusinessView: View {
     @Binding var career: FootballCareer
     let onAlert: (String) -> Void
     @State private var note: String?
+    /// Programa social à espera de confirmação: começar cobra o custo ao longo da temporada; encerrar não devolve o pago.
+    @State private var pendingProgram: CommunityProgram?
 
     private var business: BusinessState { career.world.business }
 
@@ -89,6 +91,25 @@ struct FootballBusinessView: View {
         }
     }
 
+    /// Texto do diálogo de programa social: quem começa paga o custo da temporada; quem encerra para o rendimento.
+    private var programTitle: String {
+        guard let program = pendingProgram else { return "" }
+        return business.programs.contains(program) ? "Encerrar \(program.title)?" : "Iniciar \(program.title)?"
+    }
+
+    private var programButton: String {
+        guard let program = pendingProgram else { return "" }
+        return business.programs.contains(program) ? "Encerrar programa" : "Iniciar programa"
+    }
+
+    private var programMessage: String {
+        guard let program = pendingProgram else { return "" }
+        if business.programs.contains(program) {
+            return "Para de render e de cobrar o custo. O que já foi pago não volta."
+        }
+        return "Custa \(FootballFormat.money(program.costPerSeason)) por temporada, pagos aos poucos ao longo dela."
+    }
+
     // MARK: Programas
 
     private var programsPanel: some View {
@@ -104,7 +125,7 @@ struct FootballBusinessView: View {
                     }
                     Spacer()
                     Button(active ? "Encerrar" : "Iniciar") {
-                        if !career.toggle(program) { onAlert(career.canToggle(program) ?? "Indisponível.") }
+                        if let reason = career.canToggle(program) { onAlert(reason) } else { pendingProgram = program }
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(active ? Color.gray : FootballTheme.accent)
@@ -112,6 +133,17 @@ struct FootballBusinessView: View {
                 }
                 if program != CommunityProgram.allCases.last { Divider() }
             }
+        }
+        .confirmationDialog(programTitle, isPresented: Binding(get: { pendingProgram != nil }, set: { if !$0 { pendingProgram = nil } }), titleVisibility: .visible) {
+            Button(programButton) {
+                if let program = pendingProgram, !career.toggle(program) {
+                    onAlert(career.canToggle(program) ?? "Indisponível.")
+                }
+                pendingProgram = nil
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text(programMessage)
         }
     }
 
