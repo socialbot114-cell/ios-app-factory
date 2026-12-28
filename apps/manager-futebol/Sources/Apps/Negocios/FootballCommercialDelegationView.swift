@@ -5,6 +5,8 @@ struct FootballCommercialDelegationPanel: View {
     @Binding var career: FootballCareer
     @State private var risk: DelegationRisk = .cautious
     @State private var limit: DelegationLimit = .medium
+    /// Dispensar o gerente comercial encerra a delegação e manda o relatório final: pede confirmação.
+    @State private var confirmsDismissal = false
 
     var body: some View {
         FactoryPanel(title: "Gerente comercial", systemImage: "person.badge.key.fill") {
@@ -72,7 +74,7 @@ struct FootballCommercialDelegationPanel: View {
             HStack(spacing: 10) {
                 Button("Atualizar ordens") { career.delegateCommercial(risk: risk, limit: limit) }
                     .buttonStyle(FootballSecondaryButtonStyle())
-                Button("Dispensar", role: .destructive) { career.endCommercialDelegation() }
+                Button("Dispensar", role: .destructive) { confirmsDismissal = true }
                     .buttonStyle(FootballSecondaryButtonStyle())
                     .accessibilityIdentifier("delegation-end")
             }
@@ -80,6 +82,12 @@ struct FootballCommercialDelegationPanel: View {
         .onAppear {
             risk = delegation.risk
             limit = delegation.limit
+        }
+        .confirmationDialog("Dispensar o gerente comercial?", isPresented: $confirmsDismissal, titleVisibility: .visible) {
+            Button("Dispensar gerente", role: .destructive) { career.endCommercialDelegation() }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text("As ordens automáticas param. Chega um relatório final na caixa de mensagens, e a taxa por jogo deixa de cobrar.")
         }
     }
 }
