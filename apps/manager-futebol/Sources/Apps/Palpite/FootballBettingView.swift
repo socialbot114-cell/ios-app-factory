@@ -16,6 +16,8 @@ struct FootballBettingView: View {
     @State private var outrightStake = 100
     @State private var didLoadDraft = false
     @State private var detailBetID: Int?
+    /// Pausa de autoexclusão (em dias) à espera de confirmação. A regra só estende a pausa atual; nunca encurta.
+    @State private var pendingPause: Int?
 
     private var betting: BettingState { career.world.betting }
 
@@ -368,12 +370,39 @@ struct FootballBettingView: View {
             .font(.subheadline)
             HStack(spacing: 10) {
                 ForEach([5, 10, 20], id: \.self) { days in
-                    Button("Pausa de \(days) dias") { career.selfExclude(days: days) }
+                    Button("Pausa de \(days) dias") { pendingPause = days }
                         .buttonStyle(FootballSecondaryButtonStyle()).font(.caption.weight(.bold))
                 }
             }
             Text("Apostas reais podem viciar. Aqui são só fichas de brinquedo, mas o app mantém limites e pausas como boa prática. Se apostar de verdade te preocupa, procure ajuda profissional.")
                 .font(.caption).foregroundStyle(.secondary)
         }
+        .confirmationDialog(pauseTitle, isPresented: Binding(get: { pendingPause != nil }, set: { if !$0 { pendingPause = nil } }), titleVisibility: .visible) {
+            Button("Pausar apostas") {
+                if let days = pendingPause { career.selfExclude(days: days) }
+                pendingPause = nil
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text(pauseMessage)
+        }
+    }
+
+    /// Dia da carreira em que a pausa termina se a opção for confirmada (mesma regra de `selfExclude`: só estende).
+    private func pauseEndDay(_ days: Int) -> Int {
+        max(betting.selfExcludedUntilWorldDay, career.worldDay + max(1, days)) + 1
+    }
+
+    private var pauseTitle: String {
+        guard let days = pendingPause else { return "" }
+        return "Pausar as apostas até o dia \(pauseEndDay(days)) da carreira?"
+    }
+
+    private var pauseMessage: String {
+        guard let days = pendingPause else { return "" }
+        if pauseEndDay(days) == betting.selfExcludedUntilWorldDay + 1 {
+            return "Sua pausa atual já vai até lá; esta opção não muda o prazo."
+        }
+        return "Nenhuma aposta até o fim da pausa. Depois de confirmada, ela não encurta."
     }
 }
