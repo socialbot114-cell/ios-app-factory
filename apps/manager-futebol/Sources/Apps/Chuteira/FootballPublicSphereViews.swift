@@ -142,7 +142,7 @@ struct FootballPostThread: View {
                                 if !career.answerReply(reply.id, firm: false) { onAlert(Self.blockedAnswer) }
                             }
                                 .accessibilityIdentifier("reply-calm-\(reply.id)")
-                            Button("Rebater") {
+                            Button("Rebater (aumenta a polêmica)") {
                                 if !career.answerReply(reply.id, firm: true) { onAlert(Self.blockedAnswer) }
                             }
                                 .accessibilityIdentifier("reply-firm-\(reply.id)")

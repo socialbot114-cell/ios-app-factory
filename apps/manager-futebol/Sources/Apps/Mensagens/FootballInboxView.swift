@@ -19,8 +19,16 @@ struct FootballInboxView: View {
     @State private var showNewChat = false
     /// Proposta de venda à espera de confirmação (mensagem e oferta).
     @State private var pendingOffer: (offerID: Int, messageID: Int)?
+    /// Decisão sem desfazer à espera de confirmação (recusar uma proposta ou pôr o atleta à venda).
+    @State private var pendingDecision: InboxDecision?
 
     struct Selection: Identifiable { let id: Int }
+
+    /// Decisão de mensagem sem desfazer: recusar uma proposta ou pôr um atleta à venda.
+    private enum InboxDecision {
+        case reject(offerID: Int, messageID: Int)
+        case list(playerID: Int)
+    }
 
     private var activeThreadID: String? {
         if let openThreadID { return openThreadID }
@@ -279,6 +287,52 @@ struct FootballInboxView: View {
         }
         .background(FactoryColor.canvas.ignoresSafeArea())
         .accessibilityIdentifier("chat-thread-\(thread.id)")
+        .confirmationDialog(decisionTitle, isPresented: Binding(get: { pendingDecision != nil }, set: { if !$0 { pendingDecision = nil } }), titleVisibility: .visible) {
+            Button(decisionButton) {
+                if let decision = pendingDecision {
+                    switch decision {
+                    case .reject(let offerID, let messageID):
+                        career.rejectOffer(offerID)
+                        career.resolveInboxMessage(id: messageID)
+                    case .list(let playerID):
+                        career.setListed(playerID: playerID, listed: true)
+                        career.resolveMessages(for: playerID, kinds: [.playerWantsOut])
+                    }
+                }
+                pendingDecision = nil
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text(decisionMessage)
+        }
+    }
+
+    /// Texto do diálogo de decisão sem desfazer: título, botão de confirmação e efeito.
+    private var decisionTitle: String {
+        guard let decision = pendingDecision else { return "" }
+        switch decision {
+        case .reject: return "Recusar esta proposta?"
+        case .list: return "Colocar o atleta à venda?"
+        }
+    }
+
+    private var decisionButton: String {
+        guard let decision = pendingDecision else { return "" }
+        switch decision {
+        case .reject: return "Recusar proposta"
+        case .list: return "Listar para venda"
+        }
+    }
+
+    private var decisionMessage: String {
+        guard let decision = pendingDecision else { return "" }
+        switch decision {
+        case .reject(let offerID, _):
+            guard let offer = career.offers.first(where: { $0.id == offerID }) else { return "A oferta sai da mesa e não volta." }
+            return "A oferta de \(FootballFormat.money(offer.amount)) sai da mesa e não volta."
+        case .list(let playerID):
+            return "\(career.player(playerID)?.name ?? "O atleta") entra na lista de venda."
+        }
     }
 
     private func emptyThread(_ thread: ChatThread) -> some View {
@@ -398,8 +452,7 @@ struct FootballInboxView: View {
             case .playerWantsOut:
                 if let playerID {
                     action("Listar para venda", "tag.fill", prominent: true, id: "msg-list-\(message.id)") {
-                        career.setListed(playerID: playerID, listed: true)
-                        career.resolveMessages(for: playerID, kinds: [.playerWantsOut])
+                        pendingDecision = .list(playerID: playerID)
                     }
                     action("Convencer a ficar", "hand.thumbsup.fill", id: "msg-stay-\(message.id)") {
                         if !career.promiseStarts(playerID: playerID, starts: 2) { onAlert("Já existe um compromisso ou a conversa não está disponível agora.") }
@@ -417,8 +470,7 @@ struct FootballInboxView: View {
                         pendingOffer = (offerID: offerID, messageID: message.id)
                     }
                     action("Recusar", "xmark", id: "msg-reject-\(message.id)") {
-                        career.rejectOffer(offerID)
-                        career.resolveInboxMessage(id: message.id)
+                        pendingDecision = .reject(offerID: offerID, messageID: message.id)
                     }
                 } else {
                     action("Abrir Transfer", "arrow.left.arrow.right", id: "msg-open-\(message.id)") { onOpenApp(.market) }
