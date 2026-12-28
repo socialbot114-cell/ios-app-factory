@@ -4,6 +4,8 @@ import SwiftUI
 struct FootballGoalsPlannerPanel: View {
     @Binding var career: FootballCareer
     var onOpenApp: ((String) -> Void)? = nil
+    /// Troca de meta à espera de confirmação: a meta atual fica no histórico como substituída.
+    @State private var pendingSwap: (questID: Int, templateID: String, oldTitle: String, newTitle: String)?
 
     var body: some View {
         let goals = career.personalGoals
@@ -17,7 +19,9 @@ struct FootballGoalsPlannerPanel: View {
                     FootballGoalRow(career: career, quest: quest, onOpenApp: onOpenApp)
                     Menu {
                         ForEach(career.adoptableGoals, id: \.id) { template in
-                            Button(template.title) { career.replaceGoal(questID: quest.id, with: template.id) }
+                            Button(template.title) {
+                                pendingSwap = (questID: quest.id, templateID: template.id, oldTitle: quest.title, newTitle: template.title)
+                            }
                         }
                     } label: {
                         Label("Trocar por outra", systemImage: "arrow.triangle.2.circlepath").font(.caption.weight(.bold))
@@ -36,6 +40,17 @@ struct FootballGoalsPlannerPanel: View {
                 }
                 .accessibilityIdentifier("goal-adopt")
             }
+        }
+        .confirmationDialog("Trocar esta meta?", isPresented: Binding(get: { pendingSwap != nil }, set: { if !$0 { pendingSwap = nil } }), titleVisibility: .visible) {
+            Button("Trocar meta") {
+                if let swap = pendingSwap {
+                    _ = career.replaceGoal(questID: swap.questID, with: swap.templateID)
+                }
+                pendingSwap = nil
+            }
+            Button("Cancelar", role: .cancel) { }
+        } message: {
+            Text("“\(pendingSwap?.oldTitle ?? "")” fica no histórico como substituída, e “\(pendingSwap?.newTitle ?? "")” entra no lugar dela.")
         }
     }
 }
