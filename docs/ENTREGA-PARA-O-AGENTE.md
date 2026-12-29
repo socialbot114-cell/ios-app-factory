@@ -1,6 +1,6 @@
 # Pacote para o outro agente — disparar, acompanhar e relatar
 
-Atualizado em 29/dez/2026, 02:48 (Brasília). Checagens horárias anteriores (de 24/out até 29/dez 01:48) estão em `docs/HISTORICO-CHECAGENS.md`. Checagem das 02:48 de 29/dez: nada novo nos runs (último TestFlight nº 51, build 33; último de validação nº 71, em `release/1.1-34` @ `ed3ae29`; screenshots nº 79, cancelado, antigo; fila zerada; nada em andamento). Código sem mudança desde o `fc995e3`; o `98d308b` só mexe em docs. Pelo roadmap e pelos testes, não sobrou item de Core da Entrega A que dê para verificar no Linux; o resto é tela, que espera o V. Acrescentei à seção do agente do App Store Connect os fatos do código para os formulários (rede, SDKs, dados, criptografia, compras e apostas), conferidos por busca no código. Não verificado: compilação da SwiftUI, telas e o aparelho.
+Atualizado em 29/dez/2026, 03:47 (Brasília). Checagens horárias anteriores (de 24/out até 29/dez 02:48) estão em `docs/HISTORICO-CHECAGENS.md`. Checagem das 03:47 de 29/dez: nada novo nos runs (último TestFlight nº 51, build 33; último de validação nº 71, em `release/1.1-34` @ `ed3ae29`; screenshots nº 79, cancelado, antigo; fila zerada; nada em andamento). Código sem mudança desde o `fc995e3`; o `dfa6930` só mexe em docs. Sem fatia de Core nova: os quatro arquivos do Banco e a fila de apresentações já têm testes. Marquei o Prompt A como histórico (é o build 11, já ativo), para ninguém disparar por engano. Não verificado: compilação da SwiftUI, telas e o aparelho.
 
 ## Como usar quando você acordar
 
@@ -58,7 +58,7 @@ Regras que valem para todos os prompts:
 
 ---
 
-## Prompt A — Confirmar o build 1.1 (11) no TestFlight
+## Prompt A — Build 1.1 (11), histórico: não usar (número consumido; ver "Estado agora")
 
 O run `37572402802` já terminou com sucesso (upload e ativação às 02:53). Este prompt só confirma que o build está disponível para os testadores.
 
