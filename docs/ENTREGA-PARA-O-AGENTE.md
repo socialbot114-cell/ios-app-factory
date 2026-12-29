@@ -1,6 +1,6 @@
 # Pacote para o outro agente — disparar, acompanhar e relatar
 
-Atualizado em 29/dez/2026, 01:48 (Brasília). Checagens horárias anteriores (de 24/out até 29/dez 00:54) estão em `docs/HISTORICO-CHECAGENS.md`. Checagem das 01:48 de 29/dez: nada novo nos runs (último TestFlight nº 51, build 33; último de validação nº 71, em `release/1.1-34` @ `ed3ae29`; screenshots nº 79, cancelado, antigo; fila zerada; nada em andamento). Código sem mudança desde o `fc995e3`; o `7668917` só mexe em docs. Revisei o que sobra da Entrega A no Core: a fila de apresentações (FLX-01), a faixa da rodada (PIL-05) e o desbloqueio (MRC-01) já têm testes no Linux, e o resto é tela, que espera o V. A suíte completa do Core passou no `505786c` (código igual ao `fc995e3`): 739 testes, 0 falhas, saída 0. Sem tela nova. Não verificado: compilação da SwiftUI, telas e o aparelho.
+Atualizado em 29/dez/2026, 02:48 (Brasília). Checagens horárias anteriores (de 24/out até 29/dez 01:48) estão em `docs/HISTORICO-CHECAGENS.md`. Checagem das 02:48 de 29/dez: nada novo nos runs (último TestFlight nº 51, build 33; último de validação nº 71, em `release/1.1-34` @ `ed3ae29`; screenshots nº 79, cancelado, antigo; fila zerada; nada em andamento). Código sem mudança desde o `fc995e3`; o `98d308b` só mexe em docs. Pelo roadmap e pelos testes, não sobrou item de Core da Entrega A que dê para verificar no Linux; o resto é tela, que espera o V. Acrescentei à seção do agente do App Store Connect os fatos do código para os formulários (rede, SDKs, dados, criptografia, compras e apostas), conferidos por busca no código. Não verificado: compilação da SwiftUI, telas e o aparelho.
 
 ## Como usar quando você acordar
 
@@ -598,6 +598,19 @@ Ao testar, nos diga:
 5. No celular, o papel de parede, o tema e a vibração funcionam como você espera?
 ```
 
+
+## Fatos do código para os formulários da App Store (conferidos em 29/dez)
+
+Buscados no código de `feature/entrega-a-ritmo` (código em `fc995e3`). São fatos do código, não respostas prontas: as respostas dos formulários são do usuário.
+
+- **Rede:** nenhum uso de `URLSession`, `URLRequest` ou de página web (`WKWebView`, `SFSafariViewController`) no app nem na pasta compartilhada, e nenhum endereço `http(s)://` no código.
+- **SDKs de terceiros:** nenhum encontrado (análise, anúncio, rastreamento ou relatório de falhas). A palavra "Analytics" é o nome de um módulo do jogo (`FootballProModule.analytics`), não um SDK.
+- **Dados:** ficam no aparelho. `UserDefaults` guarda preferências, sequência de visitas e onboarding; os saves vão para `Application Support` (`Core/FootballSaveStore.swift`). Não há iCloud, CloudKit nem Keychain.
+- **Criptografia:** nenhum uso de CryptoKit, CommonCrypto ou Security. O `Info.plist` não tem `ITSAppUsesNonExemptEncryption`; sem essa chave, o App Store Connect costuma pedir a resposta de exportação em cada build.
+- **Compras:** não há StoreKit nem botão de compra. A Loja (`Sources/Apps/Loja/FootballStoreView.swift`) mostra cinco módulos pagos com preço proposto e "Em breve", sem cobrança. Antes de vender, falta o item 45 do roadmap: criar os produtos no App Store Connect, comprar, restaurar compras e testar no sandbox.
+- **Apostas:** o "Palpite" usa fichas do próprio jogo (`placeBet` debita `world.betting.fichas`). As fichas não são compradas no app; o bônus diário está em `claimDailyBonus`. Confira no questionário atual da App Store como responder sobre jogos de azar simulados.
+
+Ainda faltam do usuário: URL de suporte, política de privacidade (texto e URL publicada), copyright e contato para revisão.
 
 ## Texto do TestFlight para o 1.1 (27)
 
