@@ -16,6 +16,10 @@ extension OffseasonStep {
         ]
         return decisions.filter { $0.step.rawValue >= step.rawValue && $0.pending }.map { $0.step }
     }
+
+    /// Férias e pré-temporada aceitam escolha a partir do balanço, antes de a etapa delas chegar (PIL-03, fatia 1).
+    /// Fim da temporada e contratos ainda não aceitam: a escolha ficaria à frente do balanço.
+    var acceptsSeasonBreakChoices: Bool { rawValue >= OffseasonStep.review.rawValue }
 }
 
 extension FootballCareer {

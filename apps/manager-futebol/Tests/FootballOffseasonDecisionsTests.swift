@@ -33,4 +33,24 @@ final class FootballOffseasonDecisionsTests: XCTestCase {
                                                holidayChosen: true, sponsorPending: false, campChosen: false)
         XCTAssertTrue(open.isEmpty)
     }
+
+    /// Férias e pré-temporada só aceitam escolha a partir do balanço; antes disso a decisão segue pendente, mas não é possível.
+    func testSeasonBreakChoicesOpenOnlyFromTheReview() {
+        XCTAssertFalse(OffseasonStep.endOfSeason.acceptsSeasonBreakChoices)
+        XCTAssertFalse(OffseasonStep.contracts.acceptsSeasonBreakChoices)
+        for step in [OffseasonStep.review, .iconPack, .holiday, .sponsor, .preseason, .kickoff] {
+            XCTAssertTrue(step.acceptsSeasonBreakChoices, "\(step)")
+        }
+    }
+
+    /// A regra vale também para as ações: antes do balanço, férias e pré-temporada são recusadas, mesmo com caixa.
+    func testSeasonBreakActionsAreRefusedBeforeTheReview() {
+        var career = FootballCareer.offseasonPreview(at: .endOfSeason)
+        XCTAssertEqual(career.offseason?.step, .endOfSeason)
+        career.transferBudget = 50_000_000
+        XCTAssertFalse(career.chooseHoliday(.fullRest))
+        XCTAssertFalse(career.chooseCamp(.homeTraining))
+        XCTAssertNil(career.offseason?.holiday)
+        XCTAssertNil(career.offseason?.camp)
+    }
 }
