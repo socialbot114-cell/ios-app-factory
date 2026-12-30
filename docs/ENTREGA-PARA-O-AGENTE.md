@@ -1,6 +1,6 @@
 # Pacote para o outro agente — disparar, acompanhar e relatar
 
-Atualizado em 29/dez/2026, 23:46 (Brasília). Checagens horárias anteriores (de 24/out até 29/dez 22:46) estão em `docs/HISTORICO-CHECAGENS.md`. Checagem das 23:46 de 29/dez: nada novo nos runs (último TestFlight nº 51, build 33; último de validação nº 71, em `release/1.1-34` @ `ed3ae29`; screenshots nº 79, cancelado, antigo; fila zerada; nada em andamento). Código sem mudança desde o `fc995e3`; o `fcaa32e` só mexe em docs. Sem fatia de Core nova para o Linux: o que sobra da Entrega A é tela, e a tela espera o V. Não verificado: compilação da SwiftUI, telas e o aparelho.
+Atualizado em 30/dez/2026, 00:46 (Brasília). Checagens horárias anteriores (de 24/out até 29/dez 23:46) estão em `docs/HISTORICO-CHECAGENS.md`. Checagem das 00:46 de 30/dez: nada novo nos runs (último TestFlight nº 51, build 33; último de validação nº 71, em `release/1.1-34` @ `ed3ae29`; screenshots nº 79, cancelado, antigo; fila zerada; nada em andamento). Código sem mudança desde o `fc995e3`; o `bca2a5a` só mexe em docs. Sem fatia de Core nova para o Linux: o que sobra da Entrega A é tela, e a tela espera o V. Não verificado: compilação da SwiftUI, telas e o aparelho.
 
 ## Como usar quando você acordar
 
